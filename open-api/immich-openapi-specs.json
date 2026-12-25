@@ -19961,6 +19961,10 @@
       "name": "Faces"
     },
     {
+      "description": "Endpoints used by carrier workflows while they execute an Immich job.",
+      "name": "Carrier"
+    },
+    {
       "description": "Endpoints for viewing and managing integrity reports.",
       "name": "Integrity (admin)"
     },
@@ -20259,6 +20263,96 @@
         ],
         "type": "object"
       },
+      "AdminConfigCarrierDto": {
+        "properties": {
+          "callbackUrl": {
+            "description": "Immich URL that carrier uses to load previews and to return results",
+            "type": "string"
+          },
+          "mode": {
+            "$ref": "#/components/schemas/CarrierMode"
+          },
+          "timeout": {
+            "description": "Seconds to wait for a carrier workflow",
+            "maximum": 604800,
+            "minimum": 10,
+            "type": "integer"
+          },
+          "url": {
+            "description": "Carrier URL",
+            "type": "string"
+          },
+          "webhookSecret": {
+            "description": "Secret that signs requests to carrier",
+            "type": "string"
+          },
+          "workflows": {
+            "$ref": "#/components/schemas/AdminConfigCarrierWorkflowsDto"
+          }
+        },
+        "required": [
+          "callbackUrl",
+          "mode",
+          "timeout",
+          "url",
+          "webhookSecret",
+          "workflows"
+        ],
+        "type": "object"
+      },
+      "AdminConfigCarrierWorkflowsDto": {
+        "description": "Carrier workflow ID per queue, empty to use the built-in job",
+        "properties": {
+          "backupDatabase": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          },
+          "duplicateDetection": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          },
+          "faceDetection": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          },
+          "metadataExtraction": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          },
+          "ocr": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          },
+          "smartSearch": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          },
+          "thumbnailGeneration": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          },
+          "videoConversion": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          },
+          "workflow": {
+            "description": "Carrier workflow ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "backupDatabase",
+          "duplicateDetection",
+          "faceDetection",
+          "metadataExtraction",
+          "ocr",
+          "smartSearch",
+          "thumbnailGeneration",
+          "videoConversion",
+          "workflow"
+        ],
+        "type": "object"
+      },
       "AdminConfigClipDto": {
         "properties": {
           "enabled": {
@@ -20305,6 +20399,9 @@
         "properties": {
           "backup": {
             "$ref": "#/components/schemas/AdminConfigBackupsDto"
+          },
+          "carrier": {
+            "$ref": "#/components/schemas/AdminConfigCarrierDto"
           },
           "ffmpeg": {
             "$ref": "#/components/schemas/AdminConfigFFmpegDto"
@@ -20378,6 +20475,7 @@
         },
         "required": [
           "backup",
+          "carrier",
           "ffmpeg",
           "image",
           "integrityChecks",
@@ -23775,6 +23873,15 @@
         "enum": [
           "Upload",
           "Taken"
+        ],
+        "type": "string"
+      },
+      "CarrierMode": {
+        "description": "Which jobs are executed by carrier",
+        "enum": [
+          "built-in",
+          "ai",
+          "all"
         ],
         "type": "string"
       },

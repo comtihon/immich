@@ -1278,6 +1278,23 @@ export enum CronJob {
   VersionCheck = 'VersionCheck',
 }
 
+export enum CarrierMode {
+  BuiltIn = 'built-in',
+  Ai = 'ai',
+  All = 'all',
+}
+
+export const CarrierModeSchema = z
+  .enum(CarrierMode)
+  .describe('Which jobs are executed by carrier')
+  .meta({ id: 'CarrierMode' });
+
+export enum CarrierJobResultStatus {
+  Success = 'success',
+  Skipped = 'skipped',
+  Failed = 'failed',
+}
+
 export enum ConfigVisibility {
   Public = 'Public',
   User = 'User',
@@ -1292,6 +1309,7 @@ export enum ApiTag {
   AuthenticationAdmin = 'Authentication (admin)',
   Assets = 'Assets',
   AssetFiles = 'Asset files',
+  Carrier = 'Carrier',
   ConfigUser = 'Config (user)',
   ConfigAdmin = 'Config (admin)',
   ConfigPublic = 'Config (public)',

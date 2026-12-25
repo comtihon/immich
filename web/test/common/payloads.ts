@@ -8,6 +8,7 @@ import type {
 import {
   AudioCodec,
   CQMode,
+  CarrierMode,
   Colorspace,
   ImageEffort,
   ImageFormat,
@@ -150,6 +151,24 @@ const versionHistory = (): ResponseOf<'getVersionHistory'> => [
 
 const adminConfig = (overrides: Partial<ResponseOf<'getAdminConfig'>> = {}): ResponseOf<'getAdminConfig'> => ({
   backup: { database: { enabled: true, cronExpression: '0 02 * * *', keepLastAmount: 14 } },
+  carrier: {
+    mode: CarrierMode.BuiltIn,
+    url: '',
+    callbackUrl: '',
+    webhookSecret: '',
+    timeout: 1800,
+    workflows: {
+      ocr: 'immich-ocr',
+      smartSearch: '',
+      faceDetection: '',
+      duplicateDetection: '',
+      metadataExtraction: '',
+      thumbnailGeneration: '',
+      videoConversion: '',
+      workflow: '',
+      backupDatabase: '',
+    },
+  },
   upload: { maxSize: null, minSize: 1, maxAppendSize: null, minAppendSize: null, maxAge: 259_200 },
   ffmpeg: {
     crf: 23,

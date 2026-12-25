@@ -11,6 +11,7 @@ import { AssetJobRepository } from 'src/repositories/asset-job.repository.js';
 import { AssetUploadRepository } from 'src/repositories/asset-upload.repository.js';
 import { AssetRepository } from 'src/repositories/asset.repository.js';
 import { AuthChallengeRepository } from 'src/repositories/auth-challenge.repository.js';
+import { CarrierRepository } from 'src/repositories/carrier.repository.js';
 import { ClusterGroupRepository } from 'src/repositories/cluster-group.repository.js';
 import { ConfigRepository } from 'src/repositories/config.repository.js';
 import { CronRepository } from 'src/repositories/cron.repository.js';
@@ -98,6 +99,7 @@ export const repositories = [
   NotificationRepository,
   OAuthRepository,
   OcrRepository,
+  CarrierRepository,
   ClusterGroupRepository,
   PartnerRepository,
   PasskeyRepository,

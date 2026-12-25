@@ -8,6 +8,7 @@ import { AssetUploadController } from 'src/controllers/asset-upload.controller.j
 import { AssetController } from 'src/controllers/asset.controller.js';
 import { AuthAdminController } from 'src/controllers/auth-admin.controller.js';
 import { AuthController } from 'src/controllers/auth.controller.js';
+import { CarrierController } from 'src/controllers/carrier.controller.js';
 import { ClusterGroupController } from 'src/controllers/cluster-group.controller.js';
 import { ConfigAdminController } from 'src/controllers/config-admin.controller.js';
 import { ConfigPublicController } from 'src/controllers/config-public.controller.js';
@@ -58,6 +59,7 @@ export const controllers = [
   AssetUploadController,
   AuthController,
   AuthAdminController,
+  CarrierController,
   ClusterGroupController,
   ConfigUserController,
   ConfigAdminController,

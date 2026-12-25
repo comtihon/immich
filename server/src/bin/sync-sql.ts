@@ -11,6 +11,7 @@ import { join } from 'node:path';
 import { format } from 'sql-formatter';
 import { DummyValue, GENERATE_SQL_KEY, GenerateSqlQueries } from 'src/decorators.js';
 import { AccessRepository } from 'src/repositories/access.repository.js';
+import { CarrierRepository } from 'src/repositories/carrier.repository.js';
 import { ConfigRepository } from 'src/repositories/config.repository.js';
 import { repositories } from 'src/repositories/index.js';
 import { LoggingRepository } from 'src/repositories/logging.repository.js';
@@ -58,7 +59,11 @@ class SqlGenerator {
     try {
       await this.setup();
       for (const Repository of repositories) {
-        if (Repository === LoggingRepository || Repository === MachineLearningRepository) {
+        if (
+          Repository === LoggingRepository ||
+          Repository === CarrierRepository ||
+          Repository === MachineLearningRepository
+        ) {
           continue;
         }
         await this.process(Repository);

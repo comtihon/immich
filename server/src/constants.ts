@@ -67,6 +67,7 @@ export const IWorker = 'IWorker';
 export const CONFIG_ENV_PREFIX = 'IMMICH_CONFIG_';
 export const CONFIG_FILE_ENV = 'IMMICH_CONFIG_FILE';
 export const CONFIG_SECRET_KEYS = new Set([
+  'carrier.webhookSecret',
   'oauth.clientSecret',
   'notifications.smtp.transport.password',
   'notifications.apprise.password',
@@ -177,6 +178,7 @@ export const endpointTags: Record<ApiTag, string> = {
   [ApiTag.Duplicates]: 'Endpoints for managing and identifying duplicate assets.',
   [ApiTag.Faces]:
     'A face is a detected human face within an asset, which can be associated with a person. Faces are normally detected via machine learning, but can also be created manually.',
+  [ApiTag.Carrier]: 'Endpoints used by carrier workflows while they execute an Immich job.',
   [ApiTag.Integrity]: 'Endpoints for viewing and managing integrity reports.',
   [ApiTag.Jobs]:
     'Queues and background jobs are used for processing tasks asynchronously. Queues can be paused and resumed as needed.',

@@ -65,6 +65,38 @@ export type AdminConfigDatabaseBackupDto = {
 export type AdminConfigBackupsDto = {
     database: AdminConfigDatabaseBackupDto;
 };
+export type AdminConfigCarrierWorkflowsDto = {
+    /** Carrier workflow ID */
+    backupDatabase: string;
+    /** Carrier workflow ID */
+    duplicateDetection: string;
+    /** Carrier workflow ID */
+    faceDetection: string;
+    /** Carrier workflow ID */
+    metadataExtraction: string;
+    /** Carrier workflow ID */
+    ocr: string;
+    /** Carrier workflow ID */
+    smartSearch: string;
+    /** Carrier workflow ID */
+    thumbnailGeneration: string;
+    /** Carrier workflow ID */
+    videoConversion: string;
+    /** Carrier workflow ID */
+    workflow: string;
+};
+export type AdminConfigCarrierDto = {
+    /** Immich URL that carrier uses to load previews and to return results */
+    callbackUrl: string;
+    mode: CarrierMode;
+    /** Seconds to wait for a carrier workflow */
+    timeout: number;
+    /** Carrier URL */
+    url: string;
+    /** Secret that signs requests to carrier */
+    webhookSecret: string;
+    workflows: AdminConfigCarrierWorkflowsDto;
+};
 export type AdminConfigFFmpegRealtimeDto = {
     /** Enable real-time HLS transcoding (alpha) */
     enabled: boolean;
@@ -447,6 +479,7 @@ export type AdminConfigUserDto = {
 };
 export type AdminConfigDto = {
     backup: AdminConfigBackupsDto;
+    carrier: AdminConfigCarrierDto;
     ffmpeg: AdminConfigFFmpegDto;
     image: AdminConfigImageDto;
     integrityChecks: AdminConfigIntegrityChecksDto;
@@ -8620,6 +8653,11 @@ export enum UserAvatarColor {
     Orange = "orange",
     Gray = "gray",
     Amber = "amber"
+}
+export enum CarrierMode {
+    BuiltIn = "built-in",
+    Ai = "ai",
+    All = "all"
 }
 export enum TranscodeHWAccel {
     Nvenc = "nvenc",

@@ -46,6 +46,24 @@ The default configuration looks like this:
       "keepLastAmount": 14
     }
   },
+  "carrier": {
+    "callbackUrl": "",
+    "mode": "built-in",
+    "timeout": 1800,
+    "url": "",
+    "webhookSecret": "",
+    "workflows": {
+      "backupDatabase": "",
+      "duplicateDetection": "",
+      "faceDetection": "",
+      "metadataExtraction": "",
+      "ocr": "immich-ocr",
+      "smartSearch": "",
+      "thumbnailGeneration": "",
+      "videoConversion": "",
+      "workflow": ""
+    }
+  },
   "ffmpeg": {
     "accel": "disabled",
     "accelDecode": true,

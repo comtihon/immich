@@ -7,6 +7,8 @@ import {
   AudioCodecSchema,
   CQMode,
   CQModeSchema,
+  CarrierMode,
+  CarrierModeSchema,
   Colorspace,
   ColorspaceSchema,
   ConfigSourceSchema,
@@ -74,6 +76,8 @@ const httpsDomain = (label: string) =>
     }, `${label} must not include a path, query, or fragment`);
 
 const emptyOrUrl = (error: string) => z.string().refine((url) => url.length === 0 || z.url().validate(url), { error });
+
+const carrierWorkflowId = z.string().trim().describe('Carrier workflow ID');
 
 const AdminConfigIntegrityJobSchema = z
   .object({
@@ -186,6 +190,31 @@ const AdminConfigSchemaWithVisibility = z
           .meta({ id: 'AdminConfigDatabaseBackupDto' }),
       })
       .meta({ id: 'AdminConfigBackupsDto' }),
+    carrier: z
+      .object({
+        mode: CarrierModeSchema,
+        url: emptyOrUrl('Carrier URL must be empty or a valid URL').describe('Carrier URL'),
+        callbackUrl: emptyOrUrl('Callback URL must be empty or a valid URL').describe(
+          'Immich URL that carrier uses to load previews and to return results',
+        ),
+        webhookSecret: z.string().describe('Secret that signs requests to carrier'),
+        timeout: z.int().min(10).max(604_800).describe('Seconds to wait for a carrier workflow'),
+        workflows: z
+          .object({
+            smartSearch: carrierWorkflowId,
+            faceDetection: carrierWorkflowId,
+            ocr: carrierWorkflowId,
+            duplicateDetection: carrierWorkflowId,
+            metadataExtraction: carrierWorkflowId,
+            thumbnailGeneration: carrierWorkflowId,
+            videoConversion: carrierWorkflowId,
+            backupDatabase: carrierWorkflowId,
+            workflow: carrierWorkflowId,
+          })
+          .describe('Carrier workflow ID per queue, empty to use the built-in job')
+          .meta({ id: 'AdminConfigCarrierWorkflowsDto' }),
+      })
+      .meta({ id: 'AdminConfigCarrierDto' }),
     upload: z
       .object({
         maxSize: z.int().min(1).nullable().describe('Maximum upload size in bytes'),
@@ -694,6 +723,24 @@ export const defaults = Object.freeze<SystemConfig>({
       enabled: true,
       cronExpression: CronExpression.EVERY_DAY_AT_2AM,
       keepLastAmount: 14,
+    },
+  },
+  carrier: {
+    mode: CarrierMode.BuiltIn,
+    url: '',
+    callbackUrl: '',
+    webhookSecret: '',
+    timeout: 1800,
+    workflows: {
+      smartSearch: '',
+      faceDetection: '',
+      ocr: 'immich-ocr',
+      duplicateDetection: '',
+      metadataExtraction: '',
+      thumbnailGeneration: '',
+      videoConversion: '',
+      backupDatabase: '',
+      workflow: '',
     },
   },
   upload: {

@@ -4,6 +4,7 @@ import { SystemConfig, configFields, defaults } from 'src/dtos/config.dto.js';
 import {
   AudioCodec,
   CQMode,
+  CarrierMode,
   Colorspace,
   ConfigSource,
   HlsVideoResolution,
@@ -57,6 +58,24 @@ const updatedConfig = Object.freeze<SystemConfig>({
       enabled: true,
       cronExpression: '0 02 * * *',
       keepLastAmount: 14,
+    },
+  },
+  carrier: {
+    mode: CarrierMode.BuiltIn,
+    url: '',
+    callbackUrl: '',
+    webhookSecret: '',
+    timeout: 1800,
+    workflows: {
+      smartSearch: '',
+      faceDetection: '',
+      ocr: 'immich-ocr',
+      duplicateDetection: '',
+      metadataExtraction: '',
+      thumbnailGeneration: '',
+      videoConversion: '',
+      backupDatabase: '',
+      workflow: '',
     },
   },
   upload: {

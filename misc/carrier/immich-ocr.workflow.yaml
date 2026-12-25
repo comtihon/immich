@@ -1,0 +1,72 @@
+id: immich-ocr
+name: Immich OCR and description
+description: >
+  Started by Immich for each photo. An agent reads the text in the photo and
+  describes it, and the result is returned to Immich.
+use_meta_llm: false
+steps:
+  - id: trigger
+    type: http
+    auth_mode: hmac
+    output_key: job
+
+  - id: analyze
+    type: claude-agent
+    agent_id: immich-vision
+    user_template: |
+      Load the photo with the Immich data source tool get_preview, using exactly this ticket:
+      {job.preview.ticket}
+
+      Return these fields:
+      lines: every line of text that is visible in the photo, as a list of objects with
+        "text" and "box". "box" is the bounding box as four numbers: left, top, right, bottom,
+        each relative to the photo from 0 to 1. Use an empty list when there is no text.
+      description: one or two sentences about what the photo shows.
+      tags: up to five short, general, lower case tags in English.
+    output_mapping:
+      lines: lines
+      description: description
+      tags: tags
+    success_criteria:
+      required: [description]
+
+  - id: result
+    type: python
+    code: |
+      def lines_of(value):
+          for line in value if isinstance(value, list) else []:
+              text = str(line.get("text") or "").strip()
+              box = line.get("box")
+              if not text or not isinstance(box, list) or len(box) != 4:
+                  continue
+              left, top, right, bottom = [min(1.0, max(0.0, float(n))) for n in box]
+              yield {"text": text, "box": [left, top, right, top, right, bottom, left, bottom]}
+
+      tags = state.get("tags")
+      output = {
+          "status": "success",
+          "ocr": list(lines_of(state.get("lines"))),
+          "asset": {
+              "description": str(state.get("description") or ""),
+              "tags": [str(tag) for tag in tags if str(tag).strip()][:5] if isinstance(tags, list) else [],
+          },
+      }
+    output_key: result
+
+  - id: submit
+    type: http_call
+    method: POST
+    url: '{job.callback.url}'
+    body: '{result}'
+    output_key: submitted
+    next: END
+
+on_finish:
+  - id: report_failure
+    type: http_call
+    when: run_status != "completed"
+    method: POST
+    url: '{job.callback.url}'
+    body:
+      status: failed
+      error: 'carrier run {run_id} {run_status}'

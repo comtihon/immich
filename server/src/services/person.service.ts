@@ -43,6 +43,8 @@ import {
   SystemMetadataKey,
   VectorIndex,
 } from 'src/enum.js';
+import type { AssetJobRepository } from 'src/repositories/asset-job.repository.js';
+import type { MachineLearningRepository } from 'src/repositories/machine-learning.repository.js';
 import { PersonId } from 'src/repositories/person.repository.js';
 import { Resource } from 'src/resource-paths.js';
 import { DB } from 'src/schema/index.js';
@@ -61,6 +63,10 @@ import { FaceBoundingBox, getOutputDimensions, inverseTransformFaceBoundingBox }
 const personKey = ({ ownerId, personGroupId }: PersonId) => `${ownerId}/${personGroupId}`;
 const shareKey = ({ personId, sharedWithId }: { personId: string; sharedWithId: string }) =>
   `${personId}/${sharedWithId}`;
+
+type FaceDetectionAsset = NonNullable<Awaited<ReturnType<AssetJobRepository['getForDetectFacesJob']>>>;
+type AssetForFaceDetection = FaceDetectionAsset & { previewFile: NonNullable<FaceDetectionAsset['previewFile']> };
+type DetectedFaces = Awaited<ReturnType<MachineLearningRepository['detectFaces']>>;
 
 @Injectable()
 export class PersonService extends BaseService {
@@ -476,10 +482,19 @@ export class PersonService extends BaseService {
       return JobStatus.Skipped;
     }
 
-    const { imageHeight, imageWidth, faces } = await this.machineLearningRepository.detectFaces(
+    const detected = await this.machineLearningRepository.detectFaces(
       previewFile.path,
       machineLearning.facialRecognition,
     );
+
+    return this.saveDetectedFaces({ ...asset, previewFile }, detected);
+  }
+
+  async saveDetectedFaces(
+    asset: AssetForFaceDetection,
+    { imageHeight, imageWidth, faces }: DetectedFaces,
+  ): Promise<JobStatus> {
+    const { id, previewFile } = asset;
     this.logger.debug(`${faces.length} faces detected in ${previewFile.path}`);
 
     const edits = previewFile.isEdited ? asset.edits : [];

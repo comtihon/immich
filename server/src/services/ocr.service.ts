@@ -44,18 +44,23 @@ export class OcrService extends BaseService {
     }
 
     const ocrResults = await this.machineLearningRepository.ocr(asset.previewFile, machineLearning.ocr);
+    await this.saveOcrResults({ id, ownerId: asset.ownerId }, ocrResults);
+
+    return JobStatus.Success;
+  }
+
+  async saveOcrResults({ id, ownerId }: { id: string; ownerId: string }, ocrResults: OCR) {
     const { ocrDataList, searchText } = this.parseOcrResults(id, ocrResults);
     await this.ocrRepository.upsert(id, ocrDataList, searchText);
 
     await this.assetRepository.upsertJobStatus({ assetId: id, ocrAt: new Date() });
 
     await this.eventRepository.emit('AssetOcrExtracted', {
-      userId: asset.ownerId,
+      userId: ownerId,
       assetId: id,
     });
 
     this.logger.debug(`Processed ${ocrResults.text.length} OCR result(s) for ${id}`);
-    return JobStatus.Success;
   }
 
   private parseOcrResults(id: string, { box, boxScore, text, textScore }: OCR) {

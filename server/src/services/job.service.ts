@@ -5,6 +5,7 @@ import { JobCreateDto } from 'src/dtos/job.dto.js';
 import { AssetType, AssetVisibility, IntegrityReport, JobName, JobStatus, ManualJobName } from 'src/enum.js';
 import { ArgsOf } from 'src/repositories/event.repository.js';
 import { BaseService } from 'src/services/base.service.js';
+import { CarrierService } from 'src/services/carrier.service.js';
 import type { JobItem } from 'src/types.js';
 import { hexOrBufferToBase64 } from 'src/utils/bytes.js';
 
@@ -86,7 +87,7 @@ export class JobService extends BaseService {
   async onJobRun(...[queueName, job]: ArgsOf<'JobRun'>) {
     try {
       await this.eventRepository.emit('JobStart', queueName, job);
-      const response = await this.jobRepository.run(job);
+      const response = await this.runJob(job);
       await this.eventRepository.emit('JobSuccess', { job, response });
       if (response && typeof response === 'string' && [JobStatus.Success, JobStatus.Skipped].includes(response)) {
         await this.onDone(job);
@@ -97,6 +98,11 @@ export class JobService extends BaseService {
     } finally {
       await this.eventRepository.emit('JobComplete', queueName, job);
     }
+  }
+
+  private async runJob(job: JobItem) {
+    const carrierStatus = await BaseService.create(CarrierService, this).run(job);
+    return carrierStatus ?? this.jobRepository.run(job);
   }
 
   /** Queue follow up jobs */

@@ -33,6 +33,7 @@ import { AssetJobRepository } from 'src/repositories/asset-job.repository.js';
 import { AssetUploadRepository } from 'src/repositories/asset-upload.repository.js';
 import { AssetRepository } from 'src/repositories/asset.repository.js';
 import { AuthChallengeRepository } from 'src/repositories/auth-challenge.repository.js';
+import { CarrierRepository } from 'src/repositories/carrier.repository.js';
 import { ClusterGroupRepository } from 'src/repositories/cluster-group.repository.js';
 import { ConfigRepository } from 'src/repositories/config.repository.js';
 import { CronRepository } from 'src/repositories/cron.repository.js';
@@ -261,6 +262,7 @@ export type ServiceOverrides = {
   assetJob: AssetJobRepository;
   assetUpload: AssetUploadRepository;
   authChallenge: AuthChallengeRepository;
+  carrier: CarrierRepository;
   clusterGroup: ClusterGroupRepository;
   config: ConfigRepository;
   cron: CronRepository;
@@ -353,6 +355,7 @@ export const getMocks = () => {
     assetJob: automock(AssetJobRepository),
     assetUpload: automock(AssetUploadRepository),
     authChallenge: automock(AuthChallengeRepository),
+    carrier: automock(CarrierRepository, { args: [loggerMock] }),
     clusterGroup: automock(ClusterGroupRepository),
     app: automock(AppRepository, { strict: false }),
     apprise: automock(AppriseRepository, { args: [loggerMock] }),
@@ -448,6 +451,7 @@ export const newTestService = <T extends BaseService>(
     overrides.assetJob || (mocks.assetJob as unknown as AssetJobRepository),
     overrides.assetUpload || (mocks.assetUpload as unknown as AssetUploadRepository),
     overrides.authChallenge || (mocks.authChallenge as unknown as AuthChallengeRepository),
+    overrides.carrier || (mocks.carrier as unknown as CarrierRepository),
     overrides.clusterGroup || (mocks.clusterGroup as unknown as ClusterGroupRepository),
     overrides.config || (mocks.config as unknown as ConfigRepository),
     overrides.cron || (mocks.cron as unknown as CronRepository),
