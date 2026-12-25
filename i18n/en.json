@@ -122,7 +122,7 @@
     "carrier_url": "Address of carrier",
     "carrier_url_description": "Address of your carrier or of its user interface, for example https://carrier.example.com",
     "carrier_workflow": "Workflow",
-    "carrier_workflow_default": "Made by carrier for Immich",
+    "carrier_workflow_default": "Default",
     "carrier_workflow_required": "Select a workflow",
     "cleared_jobs": "Cleared jobs for: {job}",
     "config_set_by_config_file": "This setting is set via a config file",

@@ -273,14 +273,15 @@ export class ChatActionsService extends BaseService {
     }
 
     const present = target ? await this.albumRepository.getAssetIds(target.id, [...moved]) : new Set<string>();
+    const added = [...moved].filter((id) => !present.has(id));
     return {
       ...emptySummary,
-      ...sample([...moved].filter((id) => !present.has(id))),
+      ...sample(added),
       albumId: target?.id,
       albumName: target?.albumName ?? newAlbumName,
       isNewAlbum: !target,
       sourceAlbumNames,
-      gainsAccess: target ? this.getOthers(auth, target) : [],
+      gainsAccess: target && added.length > 0 ? this.getOthers(auth, target) : [],
       losesAccess: losesAccess.values().toArray(),
       hasSharedLink,
     };

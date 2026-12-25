@@ -25,7 +25,7 @@ const AVAILABILITY_TTL_MS = 30_000;
 const CONVERSATION_TTL_MS = 60 * 60 * 1000;
 
 const OutputSchema = z.object({
-  reply: z.string().catch(''),
+  reply: z.preprocess((value) => (typeof value === 'number' ? String(value) : value), z.string().catch('')),
   actions: z
     .array(z.object({ tool: z.string(), args: z.record(z.string(), z.unknown()).nullish() }))
     .nullish()

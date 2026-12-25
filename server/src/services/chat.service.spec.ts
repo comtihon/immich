@@ -259,6 +259,11 @@ describe(ChatService.name, () => {
       expect(getPrompt(1)).toContain('There is no tool delete_photos');
       expect(mocks.asset.updateAll).not.toHaveBeenCalled();
     });
+
+    it('should accept a number as the answer', async () => {
+      answer({ reply: 3, actions: null });
+      await expect(ask('How many albums do I have?')).resolves.toMatchObject({ text: '3', isError: false });
+    });
   });
 
   describe('actions', () => {
@@ -278,6 +283,17 @@ describe(ChatService.name, () => {
       });
       expect(mocks.album.addAssetIds).not.toHaveBeenCalled();
       expect(mocks.album.delete).not.toHaveBeenCalled();
+    });
+
+    it('should only name people who see more photos when photos are added', async () => {
+      albums.get(paris)!.members.push({ id: bob.id, name: 'Bob', role: AlbumUserRole.Viewer });
+      await expect(propose('merge-albums', merge)).resolves.toMatchObject({
+        summary: { gainsAccess: ['Bob (bob@immich.test)'] },
+      });
+      albums.get(paris)!.assetIds.push(assets[2]);
+      await expect(propose('merge-albums', merge)).resolves.toMatchObject({
+        summary: { assetCount: 0, gainsAccess: [] },
+      });
     });
 
     it('should merge albums and remove the source', async () => {
