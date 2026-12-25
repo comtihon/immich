@@ -1,67 +1,68 @@
-# Carrier as job executor
+# Carrier: agents for jobs and chat
 
-[ai-agents-carrier](https://github.com/comtihon/ai-agents-carrier) runs workflows with AI agents. Immich can hand jobs to carrier workflows instead of executing them itself. Which jobs it hands over is configured in _Administration > Settings > Carrier_.
+[ai-agents-carrier](https://github.com/comtihon/ai-agents-carrier) runs AI agents, such as Claude or Codex, and workflows on your own machines. Connected with Immich it can
 
-| Mode                              | AI jobs (OCR, Smart Search, Face Detection) | Other jobs                          |
-| :-------------------------------- | :------------------------------------------ | :---------------------------------- |
-| Built-in (default)                | Machine learning container                  | Immich                              |
-| Built-in, AI jobs with carrier    | Carrier, for queues with a workflow         | Immich                              |
-| Carrier for all configured queues | Carrier, for queues with a workflow         | Carrier, for queues with a workflow |
+- take over jobs, for example reading the text in photos, and
+- answer in a chat in which users find photos and albums, merge albums, or share an album.
 
-A queue without a workflow ID always uses the built-in job. In the default settings only OCR has one (`immich-ocr`), so switching the mode changes nothing else.
+Both are off until an administrator turns them on.
+
+## Connect
+
+You need a running carrier with at least one agent on a connected machine, or in a pool of machines.
+
+1. Open _Administration > Carrier_, enter the address of carrier or of its user interface, and click _Connect_.
+2. Immich shows a number and a link to carrier. Sign in there, compare the number, choose the agents that Immich may use, and approve.
+3. Immich notices the approval by itself. Click _Test_ next to an agent to see whether it answers.
+
+Carrier makes everything that Immich needs: a copy of each chosen agent that has no tools and no access to other data, a workflow for photos, and a workflow for the chat. There is nothing to configure by hand.
+
+If carrier cannot be opened from your browser, create a connection key in carrier under _Administration > Apps_ and paste it under _Connect with a key_. The key works once and expires after an hour.
+
+Immich calls carrier, never the other way round, so Immich does not have to be reachable for carrier. The credential stays on the Immich server and is not shown in the browser or in the configuration. _Replace credential_ makes a new one, _Disconnect_ removes the connection on both sides.
+
+## Jobs
+
+For each job, choose whether Immich or carrier runs it, and for carrier the workflow, the agent and the model.
+
+- **OCR** reads the text in photos, and writes a description for photos that have none. Positions of the text are less exact than those of the built-in models.
+- **Workflows** hands the workflows of users to carrier.
+- **Background jobs** (metadata, thumbnails, transcoding, database dump) are for experts. Carrier replaces the job completely, only gets the preview of a photo, and cannot write files of Immich. They need a workflow of your own.
+
+Smart search, face detection and duplicate detection always use machine learning, because they need embeddings that agents cannot make.
+
+The configuration alone decides who runs a job. When carrier cannot be reached, fails, or exceeds the timeout, the job fails and Immich does not run it instead. This also applies after you disconnect carrier, so set the jobs back to Immich first.
 
 :::danger
-Carrier agents usually send previews to an external AI provider. Hidden assets and assets in the [locked folder](/features/locked-folder.md) are never handed over, Immich processes them itself.
+Agents usually send the preview of a photo to an external AI provider. Hidden assets and assets in the [locked folder](/features/locked-folder.md) are never sent, Immich processes them itself.
 :::
-
-## What carrier can replace
-
-- **OCR** works with any agent that can look at images. Positions of the text are less exact than those of the built-in models.
-- **Smart Search** and **Face Detection** need embeddings, which language models do not produce. A workflow can only take them over if it calls an embedding model. The embeddings must come from the model that is configured in the machine learning settings, because Immich still encodes search queries with the machine learning container. Keep both on the built-in jobs otherwise.
-- **Other jobs** run outside of Immich, so a workflow for them needs its own access to the files.
-
-The machine learning settings still apply: a feature that is disabled there is not executed by carrier either.
-
-## Setup
-
-1. Set `WEBHOOK_SECRET` of carrier to a random value with at least 32 characters. If Immich has a private address, add its host to `EGRESS_ALLOWED_INTERNAL_HOSTS`.
-2. Create the data source, the agent and the workflow from [`misc/carrier`](https://github.com/immich-app/immich/tree/main/misc/carrier) in carrier. Change `base_url` of the data source and the runner of the agent to yours.
-3. In Immich, enter the URL of carrier, the same secret, and the URL under which carrier reaches Immich. Then select the mode.
-4. Upload a photo, or start the OCR job for missing assets, and watch the run in carrier.
-
-A job occupies its queue slot until the workflow returns a result, so the job concurrency limits how many workflows run at the same time. The configuration alone decides who executes a job: when carrier cannot be reached, fails or exceeds the timeout, the job fails and is not executed by Immich.
 
 :::tip
 Every photo starts one agent run. Try it with a few photos before you start the job for the whole library.
 :::
 
-## Writing a workflow
+### Your own workflow
 
-Immich starts a workflow with a signed request to `/api/v1/webhooks/<workflow ID>`:
+A workflow gets `job`, `queue`, `asset` and, for workflows of users, `workflow` as input, and the preview as image. Its output can have
 
-```json
-{
-  "request": "Immich job Ocr",
-  "id": "6f0c…",
-  "name": "Ocr",
-  "queue": "ocr",
-  "asset": { "id": "0b1d…", "type": "IMAGE", "originalFileName": "photo.jpg" },
-  "preview": { "ticket": "eyJ…", "url": "https://immich.example.com/api/carrier/previews/eyJ…" },
-  "callback": { "url": "https://immich.example.com/api/carrier/results/eyJ…" }
-}
-```
+| Field         | Description                                                                             |
+| :------------ | :-------------------------------------------------------------------------------------- |
+| `lines`       | Text for OCR: a list of `text` and `box` (`left`, `top`, `right`, `bottom` from 0 to 1) |
+| `description` | Description, only stored if the asset has none                                          |
+| `tags`        | Names of tags to add. They are ignored for workflows that are triggered by a tag        |
 
-`preview` is missing when there is no preview yet, and `asset` is missing for the database backup. Jobs of the workflow queue also have `workflow` with the ID, name and trigger of the Immich workflow. The URLs contain tickets that are only valid for this job and expire after the timeout.
+Copy the workflow that carrier made for Immich as a start, and allow Immich to use the copy in carrier under _Administration > Apps_.
 
-The workflow returns its result with a `POST` request to the callback URL:
+## Chat
 
-| Field       | Description                                                                                                                                                           |
-| :---------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `status`    | `success`, `skipped` or `failed`                                                                                                                                      |
-| `error`     | Reason for `failed`                                                                                                                                                   |
-| `asset`     | Optional `description` and `tags` for the asset. A description is only stored if the asset has none. Tags are ignored for Immich workflows that are triggered by tags |
-| `ocr`       | Required for OCR: a list of `text`, `box` (`x1,y1,…,x4,y4` clockwise from the top left, from 0 to 1), and optionally `boxScore` and `textScore`                       |
-| `embedding` | Required for Smart Search: the CLIP embedding as a list of numbers                                                                                                    |
-| `faces`     | Required for Face Detection: `imageWidth`, `imageHeight` and `items` with `boundingBox` (`x1`, `y1`, `x2`, `y2` in pixels), `embedding` (512 numbers) and `score`     |
+Turn the chat on under _Administration > Carrier_. While carrier is reachable, users see a chat icon at the bottom of their pages.
 
-Return `failed` in `on_finish` of the workflow, as the example does. Otherwise Immich notices a failed run only after the timeout. Check that `on_finish` is still there after saving the workflow: the YAML editor of Carrier Bridge can drop it.
+- The assistant works with the permissions of the user who is chatting. The Immich server looks things up and makes changes, the agent only suggests them and never gets a credential of Immich.
+- It can create, rename, delete, merge and share albums, and add photos to albums or remove them. Before each change Immich shows what will happen and who is affected, and waits for the user to confirm.
+- It cannot delete photos or videos, empty the trash, or see the locked folder.
+- When albums are merged, all photos are first added to the target album and checked, and only then is the other album removed.
+- The conversation is kept in memory for an hour after the last message, and is lost when the server restarts.
+
+:::info
+What users write, and the names, places and descriptions that the assistant looks up for them, is sent to carrier and to the AI provider of the agent. The person who approved the connection can read these runs in carrier.
+:::

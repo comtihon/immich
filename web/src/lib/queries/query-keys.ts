@@ -40,6 +40,12 @@ export const QueryKeys = {
   // backups
   databaseBackups: () => ['admin', 'database-backups'],
 
+  // carrier
+  adminCarrier: () => ['admin', 'carrier'],
+
+  // chat
+  chat: () => ['chat'],
+
   // integrity checks
   integrityReport: (...params: [{ type: IntegrityReport }?]) => ['admin', 'integrity', 'report', ...params],
   integrityReportSummary: () => ['admin', 'integrity', 'summary'],

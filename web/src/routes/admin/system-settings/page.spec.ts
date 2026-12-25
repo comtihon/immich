@@ -1,6 +1,6 @@
 import { Route } from '#lib/route.ts';
 import { test } from '#test/unit/fixtures.ts';
-import { CarrierMode, ConfigSource } from '@immich/sdk';
+import { ConfigSource } from '@immich/sdk';
 import { describe, expect } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import Page from './+page.svelte';
@@ -415,52 +415,6 @@ describe('apprise notification settings', () => {
     expect(api.sendTestAppriseAdmin).toHaveBeenCalledWith({ body: { ...apprise, timeout: 30 } });
     expect(api.updateAdminConfig).toHaveBeenCalledWith({
       body: expect.objectContaining({ notifications: { smtp, apprise: { ...apprise, timeout: 30 } } }),
-    });
-  });
-});
-
-describe('carrier settings', () => {
-  test.beforeEach(async ({ router, render, app }) => {
-    await router.goto(Route.systemSettings());
-    await render(Page, load);
-    await app.admin.settings.open('admin.carrier_settings');
-  });
-
-  test('the connection cannot be edited while every job is built in', async ({ app }) => {
-    await expect.element(app.admin.settings.carrier.urlInput).toBeDisabled();
-    await expect.element(app.admin.settings.carrier.callbackUrlInput).toBeDisabled();
-  });
-
-  test('other workflows can only be edited when carrier runs all jobs', async ({ app }) => {
-    await app.admin.settings.carrier.modeSelect.selectOptions('admin.carrier_mode_ai');
-    await app.admin.settings.open('admin.carrier_ai_workflows');
-    await app.admin.settings.open('admin.carrier_other_workflows');
-
-    await expect
-      .element(app.admin.settings.carrier.workflowInput('admin.machine_learning_ocr'))
-      .toHaveValue('immich-ocr');
-    await expect.element(app.admin.settings.carrier.workflowInput('admin.video_conversion_job')).toBeDisabled();
-
-    await app.admin.settings.carrier.modeSelect.selectOptions('admin.carrier_mode_all');
-
-    await expect.element(app.admin.settings.carrier.workflowInput('admin.video_conversion_job')).toBeEnabled();
-  });
-
-  test('saves the mode and the URLs', async ({ settle, api, app }) => {
-    await app.admin.settings.carrier.modeSelect.selectOptions('admin.carrier_mode_ai');
-    await app.admin.settings.carrier.urlInput.fill('http://carrier:8000');
-    await app.admin.settings.carrier.callbackUrlInput.fill('http://immich:2283');
-    await app.admin.settings.saveButton.click();
-    await settle();
-
-    expect(api.updateAdminConfig).toHaveBeenCalledWith({
-      body: expect.objectContaining({
-        carrier: expect.objectContaining({
-          mode: CarrierMode.Ai,
-          url: 'http://carrier:8000',
-          callbackUrl: 'http://immich:2283',
-        }),
-      }),
     });
   });
 });
