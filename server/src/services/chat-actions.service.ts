@@ -273,7 +273,7 @@ export class ChatActionsService extends BaseService {
     }
 
     const present = target ? await this.albumRepository.getAssetIds(target.id, [...moved]) : new Set<string>();
-    const added = [...moved].filter((id) => !present.has(id));
+    const added = [...moved.difference(present)];
     return {
       ...emptySummary,
       ...sample(added),
