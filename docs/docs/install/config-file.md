@@ -47,22 +47,52 @@ The default configuration looks like this:
     }
   },
   "carrier": {
-    "callbackUrl": "",
-    "mode": "built-in",
-    "timeout": 1800,
-    "url": "",
-    "webhookSecret": "",
-    "workflows": {
-      "backupDatabase": "",
-      "duplicateDetection": "",
-      "faceDetection": "",
-      "metadataExtraction": "",
-      "ocr": "immich-ocr",
-      "smartSearch": "",
-      "thumbnailGeneration": "",
-      "videoConversion": "",
-      "workflow": ""
-    }
+    "jobs": {
+      "backupDatabase": {
+        "agentId": "",
+        "executor": "built-in",
+        "model": "",
+        "workflowId": ""
+      },
+      "metadataExtraction": {
+        "agentId": "",
+        "executor": "built-in",
+        "model": "",
+        "workflowId": ""
+      },
+      "ocr": {
+        "agentId": "",
+        "executor": "built-in",
+        "model": "",
+        "workflowId": ""
+      },
+      "thumbnailGeneration": {
+        "agentId": "",
+        "executor": "built-in",
+        "model": "",
+        "workflowId": ""
+      },
+      "videoConversion": {
+        "agentId": "",
+        "executor": "built-in",
+        "model": "",
+        "workflowId": ""
+      },
+      "workflow": {
+        "agentId": "",
+        "executor": "built-in",
+        "model": "",
+        "workflowId": ""
+      }
+    },
+    "timeout": 1800
+  },
+  "chat": {
+    "agentId": "",
+    "backend": "carrier",
+    "enabled": false,
+    "model": "",
+    "workflowId": ""
   },
   "ffmpeg": {
     "accel": "disabled",

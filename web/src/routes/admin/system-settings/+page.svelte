@@ -9,7 +9,6 @@
   import { CommandPaletteDefaultProvider, Container } from '@immich/ui';
   import {
     mdiAccountOutline,
-    mdiAirplane,
     mdiBackupRestore,
     mdiBellOutline,
     mdiBookshelf,
@@ -34,7 +33,6 @@
   import type { PageData } from './$types';
   import AuthSettings from './AuthSettings.svelte';
   import BackupSettings from './BackupSettings.svelte';
-  import CarrierSettings from './CarrierSettings.svelte';
   import FFmpegSettings from './FFmpegSettings.svelte';
   import ImageSettings from './ImageSettings.svelte';
   import IntegrityChecksSettings from './IntegrityChecksSettings.svelte';
@@ -81,13 +79,6 @@
       subtitle: $t('admin.backup_settings_description'),
       key: 'backup',
       icon: mdiBackupRestore,
-    },
-    {
-      component: CarrierSettings,
-      title: $t('admin.carrier_settings'),
-      subtitle: $t('admin.carrier_settings_description'),
-      key: 'carrier',
-      icon: mdiAirplane,
     },
     {
       component: ImageSettings,

@@ -1,5 +1,7 @@
 <script lang="ts">
+  import ChatWidget from '#lib/components/chat/ChatWidget.svelte';
   import { assetViewerManager } from '#lib/managers/asset-viewer-manager.svelte.ts';
+  import { authManager } from '#lib/managers/auth-manager.svelte.ts';
   import type { Snippet } from 'svelte';
   import { page } from '$app/state';
   import DragAndDropUploadOverlay from './DragAndDropUploadOverlay.svelte';
@@ -27,6 +29,9 @@
   {@render children?.()}
 </div>
 <DragAndDropUploadOverlay />
+{#if authManager.authenticated && !authManager.isSharedLink && !assetViewerManager.isViewing}
+  <ChatWidget />
+{/if}
 
 <style>
   :root {

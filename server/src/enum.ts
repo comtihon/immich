@@ -404,6 +404,8 @@ export enum SystemMetadataKey {
   MaintenanceMode = 'maintenance-mode',
   Setup = 'setup',
   SystemConfig = 'system-config',
+  CarrierConnection = 'carrier-connection',
+  CarrierConnectionRequest = 'carrier-connection-request',
   SystemFlags = 'system-flags',
   VersionCheckState = 'version-check-state',
   License = 'license',
@@ -1065,6 +1067,7 @@ export enum DatabaseLock {
   HlsSessionCleanup = 850,
   FacialRecognition = 900,
   DuplicateDetection = 1000,
+  CarrierConnection = 1100,
 }
 
 export enum MaintenanceAction {
@@ -1278,22 +1281,65 @@ export enum CronJob {
   VersionCheck = 'VersionCheck',
 }
 
-export enum CarrierMode {
+export enum CarrierExecutor {
   BuiltIn = 'built-in',
-  Ai = 'ai',
-  All = 'all',
+  Carrier = 'carrier',
 }
 
-export const CarrierModeSchema = z
-  .enum(CarrierMode)
-  .describe('Which jobs are executed by carrier')
-  .meta({ id: 'CarrierMode' });
+export const CarrierExecutorSchema = z.enum(CarrierExecutor).describe('Who runs a job').meta({ id: 'CarrierExecutor' });
 
-export enum CarrierJobResultStatus {
-  Success = 'success',
-  Skipped = 'skipped',
+export enum CarrierConnectionState {
+  Disconnected = 'disconnected',
+  Pending = 'pending',
+  Connected = 'connected',
+}
+
+export const CarrierConnectionStateSchema = z
+  .enum(CarrierConnectionState)
+  .describe('State of the connection to carrier')
+  .meta({ id: 'CarrierConnectionState' });
+
+export enum ChatBackend {
+  Carrier = 'carrier',
+}
+
+export const ChatBackendSchema = z.enum(ChatBackend).describe('What answers in the chat').meta({ id: 'ChatBackend' });
+
+export enum ChatRole {
+  User = 'user',
+  Assistant = 'assistant',
+}
+
+export const ChatRoleSchema = z.enum(ChatRole).describe('Who wrote a chat message').meta({ id: 'ChatRole' });
+
+export enum ChatActionType {
+  CreateAlbum = 'create-album',
+  UpdateAlbum = 'update-album',
+  DeleteAlbum = 'delete-album',
+  MergeAlbums = 'merge-albums',
+  AddAssets = 'add-assets',
+  RemoveAssets = 'remove-assets',
+  ShareAlbum = 'share-album',
+  UnshareAlbum = 'unshare-album',
+}
+
+export const ChatActionTypeSchema = z
+  .enum(ChatActionType)
+  .describe('What a chat action does')
+  .meta({ id: 'ChatActionType' });
+
+export enum ChatActionStatus {
+  Pending = 'pending',
+  Running = 'running',
+  Done = 'done',
+  Declined = 'declined',
   Failed = 'failed',
 }
+
+export const ChatActionStatusSchema = z
+  .enum(ChatActionStatus)
+  .describe('State of a chat action')
+  .meta({ id: 'ChatActionStatus' });
 
 export enum ConfigVisibility {
   Public = 'Public',
@@ -1309,7 +1355,8 @@ export enum ApiTag {
   AuthenticationAdmin = 'Authentication (admin)',
   Assets = 'Assets',
   AssetFiles = 'Asset files',
-  Carrier = 'Carrier',
+  CarrierAdmin = 'Carrier (admin)',
+  Chat = 'Chat',
   ConfigUser = 'Config (user)',
   ConfigAdmin = 'Config (admin)',
   ConfigPublic = 'Config (public)',

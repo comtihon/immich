@@ -175,12 +175,6 @@ export const createApp = () => {
           removeUrlButton: (index: number) => button('remove').nth(index),
           addUrlButton: button('add_url'),
         },
-        carrier: {
-          modeSelect: page.getByRole('combobox', { name: 'admin.carrier_mode', exact: false }),
-          urlInput: page.getByRole('textbox', { name: 'url', exact: true }),
-          callbackUrlInput: page.getByRole('textbox', { name: 'admin.carrier_callback_url', exact: true }),
-          workflowInput: (name: string) => page.getByRole('textbox', { name, exact: true }),
-        },
         backup: {
           cronPresetSelect: page.getByRole('combobox', { name: 'admin.cron_expression_presets', exact: true }),
           cronInput: page.getByRole('textbox', { name: 'admin.cron_expression', exact: true }),

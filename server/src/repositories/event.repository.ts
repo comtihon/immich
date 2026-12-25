@@ -5,7 +5,6 @@ import { Socket } from 'socket.io';
 import { Asset } from 'src/database.js';
 import { EventConfig } from 'src/decorators.js';
 import { AuthDto } from 'src/dtos/auth.dto.js';
-import type { CarrierJobResult } from 'src/dtos/carrier.dto.js';
 import { SystemConfig } from 'src/dtos/config.dto.js';
 import type { MaintenanceStatusResponseDto } from 'src/dtos/maintenance.dto.js';
 import { ImmichWorker, JobStatus, MetadataKey, QueueName, UserAvatarColor, UserStatus } from 'src/enum.js';
@@ -112,9 +111,6 @@ type EventMap = {
   HlsSessionRequest: [{ sessionId: string; assetId: string; ownerId: string }];
   HlsSessionResult: [{ sessionId: string; error?: string }];
   HlsSessionEnd: [{ sessionId: string }];
-
-  // carrier events
-  CarrierJobResult: [{ id: string; result: CarrierJobResult }];
 
   // websocket events
   WebsocketConnect: [{ userId: string }];
