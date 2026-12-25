@@ -1,0 +1,124 @@
+# Dependabot triage: sort every Dependabot PR by update type, nothing else.
+#
+#   patch / minor   label `dependabot-automerge`: the Dependabot merge workflow merges it once CI is green.
+#   major           label `dependabot-major`, comment, leave open: a major update waits for carrier's agents and is
+#                   merged only once they label it `carrier-approved` (dependabot-merge.yml).
+#   anything else   no label, comment: a human decides.
+#
+# The 0.x rule. A minor bump of a 0.x version and a patch bump of a 0.0.x version may break, but fetch-metadata calls
+# them minor and patch. So every updated dependency is checked on its own (updated-dependencies-json, which also covers
+# grouped PRs) and those count as major. One major dependency makes the whole PR major; a dependency whose version cannot
+# be read makes it "unknown".
+#
+# Security updates are sorted the same way: a security fix that is a patch or minor bump is merged, a major one
+# (including a 0.x minor) waits. Telling a security update apart would need fetch-metadata's alert lookup, which
+# needs a token that can read Dependabot alerts; GITHUB_TOKEN cannot.
+#
+# Labels added with GITHUB_TOKEN start no workflow runs, so labelling does not re-run CI on the PR.
+#
+# Carrier's labels are not this workflow's: `carrier-approved` and `carrier-fixing` are never added or removed here
+# (the merge workflow trusts an approval only from carrier's App and only if it is newer than the PR's head). When
+# carrier's agents push fixes onto the
+# Dependabot branch, this runs again on `synchronize`; fetch-metadata reads the PR's first commit, which stays
+# Dependabot's, so the verdict is the same. If it cannot read the metadata (say the branch was rewritten and the first
+# commit is no longer Dependabot's), the labels stay as they are and the job still passes: a red run here would only
+# be noise.
+name: Dependabot triage
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+permissions: {}
+
+jobs:
+  triage:
+    name: dependabot triage
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Dependabot metadata
+        id: meta
+        continue-on-error: true
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+
+      - name: Label by update type
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+          DEPS: ${{ steps.meta.outputs.dependency-names }}
+          UPDATED: ${{ steps.meta.outputs.updated-dependencies-json }}
+          META: ${{ steps.meta.outcome }}
+        run: |
+          if [ "$META" != success ]; then
+            echo "PR #$PR: no Dependabot metadata (fetch-metadata: $META); labels left as they are" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          label() { gh api -X POST "repos/$GH_REPO/issues/$PR/labels" -f "labels[]=$1" --silent; }
+          unlabel() { gh api -X DELETE "repos/$GH_REPO/issues/$PR/labels/$1" --silent 2>/dev/null || true; }
+          comment_once() {
+            # One comment per PR and marker, however often Dependabot rebases.
+            marker="<!-- dependabot-triage:$1 -->"
+            if ! gh api "repos/$GH_REPO/issues/$PR/comments" --paginate --jq '.[].body' | grep -qF "$marker"; then
+              gh pr comment "$PR" --body "$2
+
+          $marker"
+            fi
+          }
+
+          # Effective update type per dependency, with the 0.x rule; the PR takes the worst one.
+          verdict=automerge
+          zero_x=""
+          rows=$(jq -r '.[] | [.dependencyName, (.updateType // ""), (.newVersion // ""), (.prevVersion // "")] | join("|")' <<<"${UPDATED:-[]}")
+          if [ -z "$rows" ]; then verdict=unknown; fi
+          while IFS="|" read -r name type new prev; do
+            [ -n "$name" ] || continue
+            # For a minor or patch bump the leading parts do not change, so either version tells them.
+            v=${new:-$prev}
+            v=${v#v}
+            maj=${v%%.*}
+            rest=${v#*.}
+            min=${rest%%.*}
+            effective=$type
+            case "$type" in
+              version-update:semver-minor)
+                if [ -z "$v" ]; then effective=unknown
+                elif [ "$maj" = 0 ]; then effective=version-update:semver-major; zero_x="$zero_x $name $prev->$new"; fi ;;
+              version-update:semver-patch)
+                if [ -z "$v" ]; then effective=unknown
+                elif [ "$maj" = 0 ] && [ "$min" = 0 ]; then effective=version-update:semver-major; zero_x="$zero_x $name $prev->$new"; fi ;;
+              version-update:semver-major) ;;
+              *) effective=unknown ;;
+            esac
+            echo "- $name ${prev:-?} -> ${new:-?}: ${type:-?} => $effective" >> "$GITHUB_STEP_SUMMARY"
+            case "$effective" in
+              version-update:semver-major) verdict=major ;;
+              unknown) [ "$verdict" = major ] || verdict=unknown ;;
+            esac
+          done <<<"$rows"
+          echo "PR #$PR: $DEPS (fetch-metadata: ${UPDATE_TYPE:-?}) => $verdict" >> "$GITHUB_STEP_SUMMARY"
+
+          case "$verdict" in
+            automerge)
+              unlabel dependabot-major
+              label dependabot-automerge
+              ;;
+            major)
+              unlabel dependabot-automerge
+              label dependabot-major
+              note=""
+              if [ -n "$zero_x" ]; then note=" Breaking 0.x release(s), counted as major:$zero_x."; fi
+              comment_once major "Major update ($DEPS): not merged automatically. It waits for carrier's agents and is merged once they approve it (label carrier-approved) and CI is green.$note"
+              ;;
+            *)
+              unlabel dependabot-automerge
+              comment_once unknown "Update type '${UPDATE_TYPE:-unknown}' for $DEPS: not merged automatically; needs a human."
+              ;;
+          esac

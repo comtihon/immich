@@ -1,0 +1,96 @@
+# Dependabot for this fork, weekly. Security updates come as their own PRs.
+#
+# Patch and minor PRs are merged once CI is green (dependabot-triage.yml, dependabot-merge.yml) and a merge to main is
+# deployed. Majors, and minors of 0.x versions, wait for carrier's agents. npm patches and minors are separate groups,
+# so that one 0.x minor does not hold back the patches.
+#
+# Upstream's workflow files are left to upstream.
+version: 2
+
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 3
+    commit-message:
+      prefix: 'chore(deps)'
+    groups:
+      npm-patch:
+        applies-to: version-updates
+        update-types: [patch]
+      npm-minor:
+        applies-to: version-updates
+        update-types: [minor]
+
+  - package-ecosystem: cargo
+    directory: /native
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: 'chore(deps)'
+    groups:
+      cargo-patch:
+        applies-to: version-updates
+        update-types: [patch]
+
+  - package-ecosystem: docker
+    directory: /server
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: 'chore(deps)'
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: '06:00'
+      timezone: Europe/Berlin
+    open-pull-requests-limit: 1
+    commit-message:
+      prefix: 'chore(ci)'
+    exclude-paths:
+      - .github/workflows/auto-close.yml
+      - .github/workflows/backport.yml
+      - .github/workflows/build-mobile.yml
+      - .github/workflows/cache-cleanup.yml
+      - .github/workflows/check-openapi.yml
+      - .github/workflows/cli.yml
+      - .github/workflows/close-duplicates.yml
+      - .github/workflows/codeql-analysis.yml
+      - .github/workflows/docker.yml
+      - .github/workflows/docs-build.yml
+      - .github/workflows/docs-deploy.yml
+      - .github/workflows/docs-destroy.yml
+      - .github/workflows/draft-release.yml
+      - .github/workflows/fdroid.yml
+      - .github/workflows/fix-format.yml
+      - .github/workflows/merge-translations.yml
+      - .github/workflows/migration-order.yml
+      - .github/workflows/org-pr-require-conventional-commit.yml
+      - .github/workflows/org-zizmor.yml
+      - .github/workflows/pr-label-validation.yml
+      - .github/workflows/pr-labeler.yml
+      - .github/workflows/prepare-release.yml
+      - .github/workflows/preview-label.yaml
+      - .github/workflows/sdk.yml
+      - .github/workflows/static_analysis.yml
+      - .github/workflows/test.yml
+      - .github/workflows/weblate-lock.yml
+    groups:
+      actions:
+        applies-to: version-updates
+        patterns: ['*']
