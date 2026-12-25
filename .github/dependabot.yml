@@ -1,4 +1,4 @@
-# Dependabot for this fork, weekly. Security updates come as their own PRs.
+# Dependabot for this fork, weekly. Security updates come when they are published, patches and minors in one PR.
 #
 # Patch and minor PRs are merged once CI is green (dependabot-triage.yml, dependabot-merge.yml) and a merge to main is
 # deployed. Majors, and minors of 0.x versions, wait for carrier's agents. npm patches and minors are separate groups,
@@ -19,6 +19,9 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
     groups:
+      npm-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
       npm-patch:
         applies-to: version-updates
         update-types: [patch]
@@ -37,6 +40,9 @@ updates:
     commit-message:
       prefix: 'chore(deps)'
     groups:
+      cargo-security:
+        applies-to: security-updates
+        update-types: [minor, patch]
       cargo-patch:
         applies-to: version-updates
         update-types: [patch]
