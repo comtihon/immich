@@ -299,6 +299,14 @@ where
   "album_asset"."albumId" = $1
   and "album_asset"."assetId" in ($2)
 
+-- AlbumRepository.getAllAssetIds
+select
+  "album_asset"."assetId"
+from
+  "album_asset"
+where
+  "album_asset"."albumId" = $1
+
 -- AlbumRepository.addAssetIds
 insert into
   "album_asset"

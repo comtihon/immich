@@ -7,8 +7,10 @@ import {
   AudioCodecSchema,
   CQMode,
   CQModeSchema,
-  CarrierMode,
-  CarrierModeSchema,
+  CarrierExecutor,
+  CarrierExecutorSchema,
+  ChatBackend,
+  ChatBackendSchema,
   Colorspace,
   ColorspaceSchema,
   ConfigSourceSchema,
@@ -77,7 +79,15 @@ const httpsDomain = (label: string) =>
 
 const emptyOrUrl = (error: string) => z.string().refine((url) => url.length === 0 || z.url().validate(url), { error });
 
-const carrierWorkflowId = z.string().trim().describe('Carrier workflow ID');
+const carrierTarget = {
+  workflowId: z.string().trim().describe('Carrier workflow ID, empty for the workflow that carrier made for Immich'),
+  agentId: z.string().trim().describe('Carrier agent ID, empty for the agent of the workflow'),
+  model: z.string().trim().describe('Model of the agent, empty for its default'),
+};
+
+const CarrierJobConfigSchema = z
+  .object({ executor: CarrierExecutorSchema, ...carrierTarget })
+  .meta({ id: 'AdminConfigCarrierJobDto' });
 
 const AdminConfigIntegrityJobSchema = z
   .object({
@@ -192,29 +202,27 @@ const AdminConfigSchemaWithVisibility = z
       .meta({ id: 'AdminConfigBackupsDto' }),
     carrier: z
       .object({
-        mode: CarrierModeSchema,
-        url: emptyOrUrl('Carrier URL must be empty or a valid URL').describe('Carrier URL'),
-        callbackUrl: emptyOrUrl('Callback URL must be empty or a valid URL').describe(
-          'Immich URL that carrier uses to load previews and to return results',
-        ),
-        webhookSecret: z.string().describe('Secret that signs requests to carrier'),
         timeout: z.int().min(10).max(604_800).describe('Seconds to wait for a carrier workflow'),
-        workflows: z
+        jobs: z
           .object({
-            smartSearch: carrierWorkflowId,
-            faceDetection: carrierWorkflowId,
-            ocr: carrierWorkflowId,
-            duplicateDetection: carrierWorkflowId,
-            metadataExtraction: carrierWorkflowId,
-            thumbnailGeneration: carrierWorkflowId,
-            videoConversion: carrierWorkflowId,
-            backupDatabase: carrierWorkflowId,
-            workflow: carrierWorkflowId,
+            ocr: CarrierJobConfigSchema,
+            workflow: CarrierJobConfigSchema,
+            metadataExtraction: CarrierJobConfigSchema,
+            thumbnailGeneration: CarrierJobConfigSchema,
+            videoConversion: CarrierJobConfigSchema,
+            backupDatabase: CarrierJobConfigSchema,
           })
-          .describe('Carrier workflow ID per queue, empty to use the built-in job')
-          .meta({ id: 'AdminConfigCarrierWorkflowsDto' }),
+          .describe('Who runs the jobs of a queue')
+          .meta({ id: 'AdminConfigCarrierJobsDto' }),
       })
       .meta({ id: 'AdminConfigCarrierDto' }),
+    chat: z
+      .object({
+        enabled: configBool.describe('Enabled'),
+        backend: ChatBackendSchema,
+        ...carrierTarget,
+      })
+      .meta({ id: 'AdminConfigChatDto' }),
     upload: z
       .object({
         maxSize: z.int().min(1).nullable().describe('Maximum upload size in bytes'),
@@ -726,22 +734,22 @@ export const defaults = Object.freeze<SystemConfig>({
     },
   },
   carrier: {
-    mode: CarrierMode.BuiltIn,
-    url: '',
-    callbackUrl: '',
-    webhookSecret: '',
     timeout: 1800,
-    workflows: {
-      smartSearch: '',
-      faceDetection: '',
-      ocr: 'immich-ocr',
-      duplicateDetection: '',
-      metadataExtraction: '',
-      thumbnailGeneration: '',
-      videoConversion: '',
-      backupDatabase: '',
-      workflow: '',
+    jobs: {
+      ocr: { executor: CarrierExecutor.BuiltIn, workflowId: '', agentId: '', model: '' },
+      workflow: { executor: CarrierExecutor.BuiltIn, workflowId: '', agentId: '', model: '' },
+      metadataExtraction: { executor: CarrierExecutor.BuiltIn, workflowId: '', agentId: '', model: '' },
+      thumbnailGeneration: { executor: CarrierExecutor.BuiltIn, workflowId: '', agentId: '', model: '' },
+      videoConversion: { executor: CarrierExecutor.BuiltIn, workflowId: '', agentId: '', model: '' },
+      backupDatabase: { executor: CarrierExecutor.BuiltIn, workflowId: '', agentId: '', model: '' },
     },
+  },
+  chat: {
+    enabled: false,
+    backend: ChatBackend.Carrier,
+    workflowId: '',
+    agentId: '',
+    model: '',
   },
   upload: {
     maxSize: null,

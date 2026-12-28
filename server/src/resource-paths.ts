@@ -8,6 +8,8 @@ export const Resource = {
 
   adminConfig: () => '/admin/config',
 
+  adminCarrier: () => '/admin/carrier',
+
   databaseBackups: () => '/admin/database-backups',
 
   integrityReport: () => '/admin/integrity/report',
@@ -31,6 +33,8 @@ export const Resource = {
   asset: ({ id }: IdParams) => `/assets/${id}`,
 
   authStatus: () => '/auth/status',
+
+  chat: () => '/chat',
 
   clusterGroupRequests: () => '/cluster-groups/requests',
   clusterGroup: ({ id }: IdParams) => `/cluster-groups/${id}`,

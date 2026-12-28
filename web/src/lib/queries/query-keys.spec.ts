@@ -17,6 +17,8 @@ import {
   getAssetStatisticsQuery,
 } from '#lib/queries/asset.query.ts';
 import { getAuthStatusQuery } from '#lib/queries/auth.query.ts';
+import { getCarrierStatusQuery } from '#lib/queries/carrier-admin.query.ts';
+import { getChatQuery } from '#lib/queries/chat.query.ts';
 import {
   getClusterGroupRequestsForGroupQuery,
   getClusterGroupRequestsQuery,
@@ -144,6 +146,8 @@ const queries: Record<string, QueryFactory> = {
   getAssetOcrQuery: () => getAssetOcrQuery(id),
   getAssetEditsQuery: () => getAssetEditsQuery(id),
   getAuthStatusQuery: () => getAuthStatusQuery(),
+  getCarrierStatusQuery: () => getCarrierStatusQuery(),
+  getChatQuery: () => getChatQuery(),
   getClusterGroupRequestsQuery: () => getClusterGroupRequestsQuery(),
   getClusterGroupRequestsForGroupQuery: () => getClusterGroupRequestsForGroupQuery(id),
   getClusterGroupUsersQuery: () => getClusterGroupUsersQuery(id),

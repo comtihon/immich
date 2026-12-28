@@ -54,6 +54,89 @@ export type ActivityStatisticsResponseDto = {
     /** Number of likes */
     likes: number;
 };
+export type CarrierModelDto = {
+    /** Model name */
+    name: string;
+    /** Model ID */
+    value: string;
+};
+export type CarrierAgentDto = {
+    /** Agent ID */
+    id: string;
+    /** Whether the agent can work now */
+    isOnline: boolean;
+    /** Default model, empty if the agent decides */
+    model: string;
+    /** Models that the agent offers, empty until it ran once */
+    models: CarrierModelDto[];
+    /** Agent name */
+    name: string;
+};
+export type CarrierConnectionRequestDto = {
+    /** Page of carrier on which the connection is approved */
+    approveUrl: string;
+    /** Number that carrier shows as well while the connection is approved */
+    code: string;
+    /** When the request expires */
+    expiresAt: string;
+    /** Address of carrier */
+    url: string;
+};
+export type CarrierWorkflowDto = {
+    /** Workflow description */
+    description: string;
+    /** Workflow ID */
+    id: string;
+    /** Whether the workflow can be started */
+    isEnabled: boolean;
+    /** Workflow name */
+    name: string;
+};
+export type CarrierStatusResponseDto = {
+    /** Agents that Immich may use */
+    agents: CarrierAgentDto[];
+    /** When Immich was connected */
+    connectedAt?: string;
+    /** Why carrier is not reachable or a request was not approved */
+    error?: string;
+    /** Whether carrier answers and accepts the connection */
+    isReachable: boolean;
+    /** Name of this Immich in carrier */
+    name?: string;
+    /** Who approved the connection in carrier */
+    ownerName?: string;
+    /** The connection that waits for approval */
+    request?: CarrierConnectionRequestDto;
+    state: CarrierConnectionState;
+    /** Address of the user interface of carrier */
+    uiUrl?: string;
+    /** Address of carrier */
+    url?: string;
+    /** Workflows that Immich may start */
+    workflows: CarrierWorkflowDto[];
+};
+export type CarrierConnectDto = {
+    /** Address of carrier or of its user interface */
+    url: string;
+};
+export type CarrierConnectKeyDto = {
+    /** Connection key made in carrier */
+    key: string;
+};
+export type CarrierTestDto = {
+    /** Agent to test, empty for the default */
+    agentId: string;
+    /** Model to test, empty for the default */
+    model: string;
+};
+export type CarrierTestResponseDto = {
+    /** How long the answer took */
+    durationMs: number;
+    /** Why the test failed */
+    error?: string;
+    /** Whether the agent answered */
+    isSuccessful: boolean;
+};
 export type AdminConfigDatabaseBackupDto = {
     /** Cron expression */
     cronExpression: string;
@@ -65,37 +148,38 @@ export type AdminConfigDatabaseBackupDto = {
 export type AdminConfigBackupsDto = {
     database: AdminConfigDatabaseBackupDto;
 };
-export type AdminConfigCarrierWorkflowsDto = {
-    /** Carrier workflow ID */
-    backupDatabase: string;
-    /** Carrier workflow ID */
-    duplicateDetection: string;
-    /** Carrier workflow ID */
-    faceDetection: string;
-    /** Carrier workflow ID */
-    metadataExtraction: string;
-    /** Carrier workflow ID */
-    ocr: string;
-    /** Carrier workflow ID */
-    smartSearch: string;
-    /** Carrier workflow ID */
-    thumbnailGeneration: string;
-    /** Carrier workflow ID */
-    videoConversion: string;
-    /** Carrier workflow ID */
-    workflow: string;
+export type AdminConfigCarrierJobDto = {
+    /** Carrier agent ID, empty for the agent of the workflow */
+    agentId: string;
+    executor: CarrierExecutor;
+    /** Model of the agent, empty for its default */
+    model: string;
+    /** Carrier workflow ID, empty for the workflow that carrier made for Immich */
+    workflowId: string;
+};
+export type AdminConfigCarrierJobsDto = {
+    backupDatabase: AdminConfigCarrierJobDto;
+    metadataExtraction: AdminConfigCarrierJobDto;
+    ocr: AdminConfigCarrierJobDto;
+    thumbnailGeneration: AdminConfigCarrierJobDto;
+    videoConversion: AdminConfigCarrierJobDto;
+    workflow: AdminConfigCarrierJobDto;
 };
 export type AdminConfigCarrierDto = {
-    /** Immich URL that carrier uses to load previews and to return results */
-    callbackUrl: string;
-    mode: CarrierMode;
+    jobs: AdminConfigCarrierJobsDto;
     /** Seconds to wait for a carrier workflow */
     timeout: number;
-    /** Carrier URL */
-    url: string;
-    /** Secret that signs requests to carrier */
-    webhookSecret: string;
-    workflows: AdminConfigCarrierWorkflowsDto;
+};
+export type AdminConfigChatDto = {
+    /** Carrier agent ID, empty for the agent of the workflow */
+    agentId: string;
+    backend: ChatBackend;
+    /** Enabled */
+    enabled: boolean;
+    /** Model of the agent, empty for its default */
+    model: string;
+    /** Carrier workflow ID, empty for the workflow that carrier made for Immich */
+    workflowId: string;
 };
 export type AdminConfigFFmpegRealtimeDto = {
     /** Enable real-time HLS transcoding (alpha) */
@@ -480,6 +564,7 @@ export type AdminConfigUserDto = {
 export type AdminConfigDto = {
     backup: AdminConfigBackupsDto;
     carrier: AdminConfigCarrierDto;
+    chat: AdminConfigChatDto;
     ffmpeg: AdminConfigFFmpegDto;
     image: AdminConfigImageDto;
     integrityChecks: AdminConfigIntegrityChecksDto;
@@ -1708,6 +1793,70 @@ export type AuthStatusResponseDto = {
 export type ValidateAccessTokenResponseDto = {
     /** Authentication status */
     authStatus: boolean;
+};
+export type ChatActionSummaryDto = {
+    /** Album that is changed */
+    albumId?: string;
+    /** Current name of the album, or the name of a new album */
+    albumName?: string;
+    /** Number of assets that are added or removed, or that a deleted album has */
+    assetCount: number;
+    /** Some of these assets */
+    assetIds: string[];
+    /** New description of the album */
+    description?: string;
+    /** Other users who can see more assets afterwards */
+    gainsAccess: string[];
+    /** Whether people without an account are affected through a shared link */
+    hasSharedLink: boolean;
+    /** Whether the album is created */
+    isNewAlbum: boolean;
+    /** Other users who lose access to an album */
+    losesAccess: string[];
+    /** New name of the album */
+    newName?: string;
+    /** Role of these users */
+    role?: AlbumUserRole;
+    /** Albums that are merged and then removed */
+    sourceAlbumNames: string[];
+    /** Users with whom the album is shared or no longer shared */
+    userNames: string[];
+};
+export type ChatActionDto = {
+    /** Why the action failed */
+    error?: string;
+    /** Action ID */
+    id: string;
+    /** Whether the summary changed since the action was last confirmed */
+    isOutdated: boolean;
+    status: ChatActionStatus;
+    summary: ChatActionSummaryDto;
+    "type": ChatActionType;
+};
+export type ChatMessageDto = {
+    /** Changes that the user has to confirm */
+    actions: ChatActionDto[];
+    /** When the message was written */
+    createdAt: string;
+    /** Message ID */
+    id: string;
+    /** Whether no answer could be given */
+    isError: boolean;
+    role: ChatRole;
+    /** Plain text */
+    text: string;
+};
+export type ChatResponseDto = {
+    /** Whether the chat is enabled and its backend is reachable */
+    isAvailable: boolean;
+    /** Whether an answer is on its way */
+    isBusy: boolean;
+    /** Messages of the conversation */
+    messages: ChatMessageDto[];
+};
+export type ChatMessageCreateDto = {
+    /** What the user writes */
+    text: string;
 };
 export type ClusterGroupRequestResponseDto = {
     /** Cluster group the user is invited to join */
@@ -4247,6 +4396,86 @@ export function unlinkAllOAuthAccountsAdmin(opts?: Oazapfts.RequestOpts) {
     }));
 }
 /**
+ * Disconnect carrier
+ */
+export function disconnectCarrier(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: CarrierStatusResponseDto;
+    }>("/admin/carrier", {
+        ...opts,
+        method: "DELETE"
+    }));
+}
+/**
+ * Get the connection to carrier
+ */
+export function getCarrierStatus(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: CarrierStatusResponseDto;
+    }>("/admin/carrier", {
+        ...opts
+    }));
+}
+/**
+ * Ask carrier for a connection
+ */
+export function connectCarrier({ carrierConnectDto }: {
+    carrierConnectDto: CarrierConnectDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: CarrierStatusResponseDto;
+    }>("/admin/carrier/connect", oazapfts.json({
+        ...opts,
+        method: "POST",
+        body: carrierConnectDto
+    })));
+}
+/**
+ * Connect carrier with a key
+ */
+export function connectCarrierWithKey({ carrierConnectKeyDto }: {
+    carrierConnectKeyDto: CarrierConnectKeyDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: CarrierStatusResponseDto;
+    }>("/admin/carrier/connect/key", oazapfts.json({
+        ...opts,
+        method: "POST",
+        body: carrierConnectKeyDto
+    })));
+}
+/**
+ * Replace the carrier credential
+ */
+export function rotateCarrierCredential(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: CarrierStatusResponseDto;
+    }>("/admin/carrier/rotate", {
+        ...opts,
+        method: "POST"
+    }));
+}
+/**
+ * Test an agent of carrier
+ */
+export function testCarrier({ carrierTestDto }: {
+    carrierTestDto: CarrierTestDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: CarrierTestResponseDto;
+    }>("/admin/carrier/test", oazapfts.json({
+        ...opts,
+        method: "POST",
+        body: carrierTestDto
+    })));
+}
+/**
  * Get the admin configuration
  */
 export function getAdminConfig(opts?: Oazapfts.RequestOpts) {
@@ -5690,6 +5919,72 @@ export function validateAccessToken(opts?: Oazapfts.RequestOpts) {
         ...opts,
         method: "POST"
     }));
+}
+/**
+ * Clear the chat
+ */
+export function clearChat(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: ChatResponseDto;
+    }>("/chat", {
+        ...opts,
+        method: "DELETE"
+    }));
+}
+/**
+ * Get the chat
+ */
+export function getChat(opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: ChatResponseDto;
+    }>("/chat", {
+        ...opts
+    }));
+}
+/**
+ * Confirm a chat action
+ */
+export function confirmChatAction({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: ChatResponseDto;
+    }>(`/chat/actions/${encodeURIComponent(id)}/confirm`, {
+        ...opts,
+        method: "POST"
+    }));
+}
+/**
+ * Decline a chat action
+ */
+export function declineChatAction({ id }: {
+    id: string;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 200;
+        data: ChatResponseDto;
+    }>(`/chat/actions/${encodeURIComponent(id)}/decline`, {
+        ...opts,
+        method: "POST"
+    }));
+}
+/**
+ * Send a chat message
+ */
+export function sendChatMessage({ chatMessageCreateDto }: {
+    chatMessageCreateDto: ChatMessageCreateDto;
+}, opts?: Oazapfts.RequestOpts) {
+    return oazapfts.ok(oazapfts.fetchJson<{
+        status: 202;
+        data: ChatResponseDto;
+    }>("/chat/messages", oazapfts.json({
+        ...opts,
+        method: "POST",
+        body: chatMessageCreateDto
+    })));
 }
 /**
  * Retrieve cluster group requests
@@ -8654,10 +8949,17 @@ export enum UserAvatarColor {
     Gray = "gray",
     Amber = "amber"
 }
-export enum CarrierMode {
+export enum CarrierConnectionState {
+    Disconnected = "disconnected",
+    Pending = "pending",
+    Connected = "connected"
+}
+export enum CarrierExecutor {
     BuiltIn = "built-in",
-    Ai = "ai",
-    All = "all"
+    Carrier = "carrier"
+}
+export enum ChatBackend {
+    Carrier = "carrier"
 }
 export enum TranscodeHWAccel {
     Nvenc = "nvenc",
@@ -9046,6 +9348,27 @@ export enum AssetMediaSize {
     Fullsize = "fullsize",
     Preview = "preview",
     Thumbnail = "thumbnail"
+}
+export enum ChatActionStatus {
+    Pending = "pending",
+    Running = "running",
+    Done = "done",
+    Declined = "declined",
+    Failed = "failed"
+}
+export enum ChatActionType {
+    CreateAlbum = "create-album",
+    UpdateAlbum = "update-album",
+    DeleteAlbum = "delete-album",
+    MergeAlbums = "merge-albums",
+    AddAssets = "add-assets",
+    RemoveAssets = "remove-assets",
+    ShareAlbum = "share-album",
+    UnshareAlbum = "unshare-album"
+}
+export enum ChatRole {
+    User = "user",
+    Assistant = "assistant"
 }
 export enum SourceType {
     MachineLearning = "machine-learning",

@@ -1,40 +1,50 @@
 import { WorkflowTrigger } from '@immich/plugin-sdk';
-import { Injectable, NotFoundException, UnauthorizedException } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { isEqual } from 'lodash-es';
+import z from 'zod';
+import { serverVersion } from 'src/constants.js';
 import { DummyValue, OnEvent } from 'src/decorators.js';
 import { AuthDto } from 'src/dtos/auth.dto.js';
-import type { CarrierJobResult } from 'src/dtos/carrier.dto.js';
-import { SystemConfig } from 'src/dtos/config.dto.js';
+import {
+  CarrierConnectDto,
+  CarrierConnectKeyDto,
+  CarrierPhotoOutputSchema,
+  CarrierStatusResponseDto,
+  CarrierTestDto,
+  CarrierTestResponseDto,
+  type CarrierPhotoOutput,
+} from 'src/dtos/carrier.dto.js';
 import {
   AssetFileType,
   AssetVisibility,
-  CacheControl,
-  CarrierJobResultStatus,
-  CarrierMode,
+  CarrierConnectionState,
+  CarrierExecutor,
+  DatabaseLock,
   JobName,
   JobStatus,
+  SystemMetadataKey,
 } from 'src/enum.js';
+import {
+  CarrierError,
+  type CarrierApp,
+  type CarrierCredential,
+  type CarrierOrder,
+} from 'src/repositories/carrier.repository.js';
 import type { ArgOf } from 'src/repositories/event.repository.js';
+import { Resource } from 'src/resource-paths.js';
 import { AssetService } from 'src/services/asset.service.js';
 import { BaseService } from 'src/services/base.service.js';
 import { OcrService } from 'src/services/ocr.service.js';
-import { PersonService } from 'src/services/person.service.js';
-import { SmartInfoService } from 'src/services/smart-info.service.js';
 import { TagService } from 'src/services/tag.service.js';
-import type { JobItem } from 'src/types.js';
-import { getCarrierQueue, getCarrierWorkflowId, type CarrierQueue } from 'src/utils/carrier.js';
-import { ImmichFileResponse } from 'src/utils/file.js';
+import type { CarrierConnection, JobItem } from 'src/types.js';
+import { carrierPhotoQueues, getCarrierJob, type CarrierQueue } from 'src/utils/carrier.js';
 import { mimeTypes } from 'src/utils/mime-types.js';
-import { getCLIPModelInfo } from 'src/utils/misc.js';
 
-const MIN_SECRET_LENGTH = 32;
-const FACE_EMBEDDING_SIZE = 512;
+const STATUS_TIMEOUT_MS = 8000;
+const TEST_TIMEOUT_MS = 90_000;
 
-enum TicketPurpose {
-  Preview = 'preview',
-  Result = 'result',
-}
+const ConnectionKeySchema = z.object({ url: z.url({ protocol: /^https?$/ }), key: z.string().min(1) });
 
-type Ticket = { purpose: TicketPurpose; jobId: string; assetId?: string };
 type CarrierAsset = NonNullable<Awaited<ReturnType<CarrierService['getAsset']>>>;
 
 const getAssetId = (job: JobItem): string | undefined => {
@@ -51,37 +61,146 @@ const getAssetId = (job: JobItem): string | undefined => {
   }
 };
 
+const decodeKey = (key: string) => {
+  try {
+    const text = Buffer.from(key.slice('carrier_'.length), 'base64url').toString();
+    return ConnectionKeySchema.parse(JSON.parse(text));
+  } catch {
+    throw new BadRequestException('This is not a connection key of carrier');
+  }
+};
+
+const isRefused = (error: unknown) => error instanceof CarrierError && [401, 404].includes(error.status ?? 0);
+
 @Injectable()
 export class CarrierService extends BaseService {
   @OnEvent({ name: 'ConfigValidate' })
-  onConfigValidate({ newConfig: { carrier } }: ArgOf<'ConfigValidate'>) {
-    if (carrier.mode === CarrierMode.BuiltIn) {
+  async onConfigValidate({ newConfig: { carrier }, oldConfig }: ArgOf<'ConfigValidate'>) {
+    if (isEqual(carrier.jobs, oldConfig.carrier.jobs)) {
       return;
     }
 
-    if (!carrier.url || !carrier.callbackUrl) {
-      throw new Error('Carrier needs a URL and a callback URL');
+    const jobs = Object.entries(carrier.jobs).filter(([, { executor }]) => executor === CarrierExecutor.Carrier);
+    if (jobs.length === 0) {
+      return;
     }
 
-    if (carrier.webhookSecret.length < MIN_SECRET_LENGTH) {
-      throw new Error(`The carrier webhook secret needs at least ${MIN_SECRET_LENGTH} characters`);
+    if (!(await this.getConnection())) {
+      throw new Error('Connect Immich with carrier before it runs jobs');
+    }
+
+    for (const [queue, { workflowId }] of jobs) {
+      if (!workflowId && !carrierPhotoQueues.has(queue as CarrierQueue)) {
+        throw new Error(`Select a carrier workflow for ${queue}`);
+      }
     }
   }
 
-  @OnEvent({ name: 'CarrierJobResult', server: true })
-  onCarrierJobResult({ id, result }: ArgOf<'CarrierJobResult'>) {
-    this.carrierRepository.complete(id, result);
+  async getStatus(): Promise<CarrierStatusResponseDto> {
+    if (await this.getConnection()) {
+      return this.readStatus();
+    }
+
+    return this.databaseRepository.withLock(DatabaseLock.CarrierConnection, () => this.readStatus());
+  }
+
+  connect({ url }: CarrierConnectDto): Promise<CarrierStatusResponseDto> {
+    return this.withConnectionLock(async () => {
+      await this.requireDisconnected();
+      const request = await this.carrierRepository.connect(url, await this.getApp());
+      await this.systemMetadataRepository.set(SystemMetadataKey.CarrierConnectionRequest, {
+        url: request.url,
+        connectionId: request.connection_id,
+        pollToken: request.poll_token,
+        code: request.code,
+        approveUrl: request.approve_url,
+        expiresAt: request.expires_at,
+      });
+      return this.readStatus();
+    });
+  }
+
+  connectWithKey({ key }: CarrierConnectKeyDto): Promise<CarrierStatusResponseDto> {
+    const { url, key: secret } = decodeKey(key);
+    return this.withConnectionLock(async () => {
+      await this.requireDisconnected();
+      const address = url.replace(/\/+$/, '');
+      await this.saveConnection(address, await this.carrierRepository.redeem(address, secret, await this.getApp()));
+      return this.readStatus();
+    });
+  }
+
+  disconnect(): Promise<CarrierStatusResponseDto> {
+    return this.withConnectionLock(async () => {
+      const connection = await this.getConnection();
+      let error: string | undefined;
+      if (connection) {
+        try {
+          await this.carrierRepository.disconnect(connection);
+        } catch (disconnectError) {
+          if (!isRefused(disconnectError)) {
+            error = `Immich forgot the connection, but carrier still has it. Remove it there as well. ${disconnectError}`;
+            this.logger.warn(error);
+          }
+        }
+      }
+
+      await this.systemMetadataRepository.delete(SystemMetadataKey.CarrierConnection);
+      await this.systemMetadataRepository.delete(SystemMetadataKey.CarrierConnectionRequest);
+      return { ...(await this.readStatus()), error };
+    });
+  }
+
+  rotate(): Promise<CarrierStatusResponseDto> {
+    return this.withConnectionLock(async () => {
+      const connection = await this.requireConnection();
+      const token = await this.carrierRepository.rotate(connection);
+      await this.systemMetadataRepository.set(SystemMetadataKey.CarrierConnection, { ...connection, token });
+      return this.readStatus();
+    });
+  }
+
+  async test({ agentId, model }: CarrierTestDto): Promise<CarrierTestResponseDto> {
+    const startedAt = Date.now();
+    try {
+      await this.runWorkflow('chat', {
+        target: { workflowId: '', agentId, model },
+        title: 'Connection test',
+        input: { prompt: 'This is a connection test. Reply with "ok" and an empty list of actions.' },
+        timeoutMs: TEST_TIMEOUT_MS,
+      });
+      return { isSuccessful: true, durationMs: Date.now() - startedAt };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      return { isSuccessful: false, error: message, durationMs: Date.now() - startedAt };
+    }
+  }
+
+  async isReachable(): Promise<boolean> {
+    const connection = await this.getConnection();
+    if (!connection) {
+      return false;
+    }
+
+    try {
+      await this.carrierRepository.getSelf(connection, STATUS_TIMEOUT_MS);
+      return true;
+    } catch (error) {
+      this.logger.warn(`Carrier is not reachable: ${error}`);
+      return false;
+    }
+  }
+
+  async runWorkflow(kind: 'photo' | 'chat', order: CarrierOrder): Promise<Record<string, unknown>> {
+    const connection = await this.requireConnection();
+    const workflowId = order.target.workflowId || `${connection.appId}-${kind}`;
+    return this.carrierRepository.run(connection, { ...order, target: { ...order.target, workflowId } });
   }
 
   async run(job: JobItem): Promise<JobStatus | undefined> {
-    const queue = getCarrierQueue(job.name);
-    if (!queue) {
-      return;
-    }
-
     const config = await this.getConfig({ withCache: true });
-    const workflowId = getCarrierWorkflowId(config, queue);
-    if (!workflowId) {
+    const carrierJob = getCarrierJob(config, job.name);
+    if (!carrierJob) {
       return;
     }
 
@@ -91,27 +210,165 @@ export class CarrierService extends BaseService {
       return;
     }
 
-    const result = await this.dispatch(config, { job, queue, workflowId, asset });
-    return this.apply(config, { job, queue, asset, result });
-  }
-
-  async getPreview(ticket: string): Promise<ImmichFileResponse> {
-    const { assetId } = await this.verifyTicket(ticket, TicketPurpose.Preview);
-    const asset = assetId ? await this.getAsset(assetId) : undefined;
-    if (!asset?.previewPath || asset.visibility === AssetVisibility.Locked) {
-      throw new NotFoundException('Preview not found');
+    const { queue, target } = carrierJob;
+    if (queue === 'ocr' && !asset?.previewPath) {
+      throw new Error('The asset has no preview');
     }
 
-    return new ImmichFileResponse({
-      path: asset.previewPath,
-      contentType: mimeTypes.lookup(asset.previewPath),
-      cacheControl: CacheControl.None,
+    const output = await this.runWorkflow('photo', {
+      target,
+      title: `Immich ${job.name}`,
+      input: {
+        job: job.name,
+        queue,
+        asset: asset && { id: asset.id, type: asset.type, originalFileName: asset.originalFileName },
+        workflow: job.name === JobName.WorkflowAssetTrigger ? await this.getWorkflow(job.data) : undefined,
+      },
+      images: asset?.previewPath ? [await this.getImage(asset.previewPath)] : [],
+      timeoutMs: config.carrier.timeout * 1000,
+    });
+
+    const result = CarrierPhotoOutputSchema.safeParse(output);
+    if (!result.success) {
+      throw new Error(`Carrier gave an unexpected result: ${z.prettifyError(result.error)}`);
+    }
+
+    if (asset) {
+      await this.apply(job, queue, asset, result.data);
+    }
+
+    return JobStatus.Success;
+  }
+
+  private async readStatus(): Promise<CarrierStatusResponseDto> {
+    const empty = { isReachable: false, workflows: [], agents: [] };
+    let connection = await this.getConnection();
+    if (!connection) {
+      const { request, error } = await this.pollRequest();
+      connection = await this.getConnection();
+      if (!connection) {
+        const state = request ? CarrierConnectionState.Pending : CarrierConnectionState.Disconnected;
+        return { ...empty, state, request, error };
+      }
+    }
+
+    const { url, connectedAt } = connection;
+    const status = { state: CarrierConnectionState.Connected, url, connectedAt };
+    try {
+      const self = await this.carrierRepository.getSelf(connection, STATUS_TIMEOUT_MS);
+      return {
+        ...status,
+        isReachable: true,
+        name: self.name,
+        ownerName: self.owner_name ?? undefined,
+        uiUrl: self.ui_url ?? undefined,
+        workflows: self.workflows.map(({ id, name, description, enabled }) => ({
+          id,
+          name,
+          description: description ?? '',
+          isEnabled: enabled,
+        })),
+        agents: self.agents.map(({ id, name, model, models, online }) => ({
+          id,
+          name,
+          model: model ?? '',
+          models,
+          isOnline: online ?? true,
+        })),
+      };
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      const isRevoked = error instanceof CarrierError && error.status === 401;
+      return {
+        ...empty,
+        ...status,
+        error: isRevoked ? 'Carrier no longer accepts this connection. Disconnect it and connect again.' : message,
+      };
+    }
+  }
+
+  private async pollRequest() {
+    const pending = await this.systemMetadataRepository.get(SystemMetadataKey.CarrierConnectionRequest);
+    if (!pending) {
+      return {};
+    }
+
+    const { url, connectionId, pollToken, code, approveUrl, expiresAt } = pending;
+    const request = { url, code, approveUrl, expiresAt };
+    let answer;
+    try {
+      answer = await this.carrierRepository.poll(url, connectionId, pollToken);
+    } catch (error) {
+      if (!isRefused(error)) {
+        return { request, error: error instanceof Error ? error.message : String(error) };
+      }
+    }
+
+    if (answer?.status === 'pending') {
+      return { request };
+    }
+
+    if (answer?.status === 'approved') {
+      await this.saveConnection(url, answer);
+      return {};
+    }
+
+    await this.systemMetadataRepository.delete(SystemMetadataKey.CarrierConnectionRequest);
+    return {
+      error: answer ? 'The connection was denied in carrier' : 'The connection was not approved in time',
+    };
+  }
+
+  private async saveConnection(url: string, { app_id: appId, token }: CarrierCredential) {
+    await this.systemMetadataRepository.set(SystemMetadataKey.CarrierConnection, {
+      url,
+      appId,
+      token,
+      connectedAt: new Date().toISOString(),
+    });
+    await this.systemMetadataRepository.delete(SystemMetadataKey.CarrierConnectionRequest);
+    await this.sendStatusChange();
+  }
+
+  private async withConnectionLock<T>(callback: () => Promise<T>): Promise<T> {
+    try {
+      const result = await this.databaseRepository.withLock(DatabaseLock.CarrierConnection, callback);
+      await this.sendStatusChange();
+      return result;
+    } catch (error) {
+      throw error instanceof CarrierError ? new BadRequestException(error.message) : error;
+    }
+  }
+
+  private async sendStatusChange() {
+    this.resourceRepository.send({
+      userIds: await this.userRepository.getAdminIds(),
+      changed: [Resource.adminCarrier()],
     });
   }
 
-  async submitResult(ticket: string, result: CarrierJobResult): Promise<void> {
-    const { jobId } = await this.verifyTicket(ticket, TicketPurpose.Result);
-    this.websocketRepository.serverSend('CarrierJobResult', { id: jobId, result });
+  private async getApp(): Promise<CarrierApp> {
+    const { server } = await this.getConfig({ withCache: true });
+    return { kind: 'immich', name: 'Immich', url: server.externalDomain, version: `v${serverVersion}` };
+  }
+
+  private getConnection(): Promise<CarrierConnection | null> {
+    return this.systemMetadataRepository.get(SystemMetadataKey.CarrierConnection);
+  }
+
+  private async requireConnection() {
+    const connection = await this.getConnection();
+    if (!connection) {
+      throw new BadRequestException('Immich is not connected with carrier');
+    }
+
+    return connection;
+  }
+
+  private async requireDisconnected() {
+    if (await this.getConnection()) {
+      throw new BadRequestException('Immich is already connected with carrier');
+    }
   }
 
   private async getAsset(id: string) {
@@ -132,34 +389,9 @@ export class CarrierService extends BaseService {
     };
   }
 
-  private async dispatch(
-    { carrier }: SystemConfig,
-    { job, queue, workflowId, asset }: { job: JobItem; queue: CarrierQueue; workflowId: string; asset?: CarrierAsset },
-  ) {
-    const { url, webhookSecret, timeout } = carrier;
-    const id = this.cryptoRepository.randomUUID();
-    const baseUrl = `${carrier.callbackUrl.replace(/\/+$/, '')}/api/carrier`;
-    const sign = (ticket: Ticket) =>
-      this.cryptoRepository.signJwt(ticket, this.getTicketKey(webhookSecret), { expiresIn: timeout });
-    const previewTicket = asset?.previewPath && sign({ purpose: TicketPurpose.Preview, jobId: id, assetId: asset.id });
-
-    return this.carrierRepository.run({
-      id,
-      url,
-      workflowId,
-      webhookSecret,
-      timeoutMs: timeout * 1000,
-      payload: {
-        request: `Immich job ${job.name}`,
-        id,
-        name: job.name,
-        queue,
-        asset: asset && { id: asset.id, type: asset.type, originalFileName: asset.originalFileName },
-        workflow: job.name === JobName.WorkflowAssetTrigger ? await this.getWorkflow(job.data) : undefined,
-        preview: previewTicket ? { ticket: previewTicket, url: `${baseUrl}/previews/${previewTicket}` } : undefined,
-        callback: { url: `${baseUrl}/results/${sign({ purpose: TicketPurpose.Result, jobId: id })}` },
-      },
-    });
+  private async getImage(path: string) {
+    const data = await this.storageRepository.readFile(path);
+    return { mime: mimeTypes.lookup(path), data: data.toString('base64') };
   }
 
   private async getWorkflow({ workflowId, trigger }: { workflowId: string; trigger: WorkflowTrigger }) {
@@ -168,124 +400,46 @@ export class CarrierService extends BaseService {
   }
 
   private async apply(
-    { machineLearning }: SystemConfig,
-    {
-      job,
-      queue,
-      asset,
-      result,
-    }: { job: JobItem; queue: CarrierQueue; asset?: CarrierAsset; result: CarrierJobResult },
-  ): Promise<JobStatus> {
-    if (result.status === CarrierJobResultStatus.Failed) {
-      throw new Error(result.error ?? 'The carrier workflow failed');
+    job: JobItem,
+    queue: CarrierQueue,
+    { id, ownerId }: CarrierAsset,
+    { description, tags, lines }: CarrierPhotoOutput,
+  ) {
+    if (queue === 'ocr') {
+      const texts = (lines ?? []).filter(({ text }) => text.trim());
+      await BaseService.create(OcrService, this).saveOcrResults(
+        { id, ownerId },
+        {
+          text: texts.map(({ text }) => text),
+          box: texts.flatMap(({ box: [left, top, right, bottom] }) => [
+            left,
+            top,
+            right,
+            top,
+            right,
+            bottom,
+            left,
+            bottom,
+          ]),
+          boxScore: texts.map(() => 1),
+          textScore: texts.map(() => 1),
+        },
+      );
     }
 
-    if (result.status === CarrierJobResultStatus.Skipped) {
-      return JobStatus.Skipped;
-    }
-
-    if (asset && result.asset) {
-      await this.updateAsset(job, asset, result.asset);
-    }
-
-    if (asset && queue === 'ocr') {
-      await this.saveOcr(asset, result);
-    }
-
-    if (asset && queue === 'smartSearch') {
-      return this.saveEmbedding(asset, result, machineLearning.clip.modelName);
-    }
-
-    if (asset && queue === 'faceDetection') {
-      return this.saveFaces(asset, result);
-    }
-
-    return JobStatus.Success;
-  }
-
-  private async updateAsset(job: JobItem, { id, ownerId }: CarrierAsset, changes: CarrierJobResult['asset'] & object) {
     const auth = { user: { id: ownerId }, session: { id: DummyValue.UUID, hasElevatedPermission: true } } as AuthDto;
     const current = await this.getAsset(id);
-    if (changes.description && !current?.description) {
-      await BaseService.create(AssetService, this).update(auth, id, { description: changes.description });
+    if (description && !current?.description) {
+      await BaseService.create(AssetService, this).update(auth, id, { description });
     }
 
     const isTagTrigger = job.name === JobName.WorkflowAssetTrigger && job.data.trigger === WorkflowTrigger.AssetTagged;
-    if (!changes.tags?.length || isTagTrigger) {
+    if (!tags?.length || isTagTrigger) {
       return;
     }
 
     const tagService = BaseService.create(TagService, this);
-    const tags = await tagService.upsert(auth, { tags: changes.tags });
-    await tagService.bulkTagAssets(auth, { tagIds: tags.map((tag) => tag.id), assetIds: [id] });
-  }
-
-  private async saveOcr({ id, ownerId }: CarrierAsset, { ocr }: CarrierJobResult) {
-    if (!ocr) {
-      throw new Error('The carrier result has no "ocr"');
-    }
-
-    await BaseService.create(OcrService, this).saveOcrResults(
-      { id, ownerId },
-      {
-        text: ocr.map(({ text }) => text),
-        box: ocr.flatMap(({ box }) => box),
-        boxScore: ocr.map(({ boxScore }) => boxScore),
-        textScore: ocr.map(({ textScore }) => textScore),
-      },
-    );
-  }
-
-  private saveEmbedding({ id }: CarrierAsset, { embedding }: CarrierJobResult, modelName: string) {
-    const { dimSize } = getCLIPModelInfo(modelName);
-    if (embedding?.length !== dimSize) {
-      throw new Error(`The carrier result needs an "embedding" with ${dimSize} dimensions`);
-    }
-
-    return BaseService.create(SmartInfoService, this).saveEmbedding(id, JSON.stringify(embedding), modelName);
-  }
-
-  private async saveFaces({ id }: CarrierAsset, { faces }: CarrierJobResult) {
-    if (!faces || faces.items.some(({ embedding }) => embedding.length !== FACE_EMBEDDING_SIZE)) {
-      throw new Error(`The carrier result needs "faces" with embeddings of ${FACE_EMBEDDING_SIZE} dimensions`);
-    }
-
-    const asset = await this.assetJobRepository.getForDetectFacesJob(id);
-    if (!asset?.previewFile) {
-      return JobStatus.Failed;
-    }
-
-    return BaseService.create(PersonService, this).saveDetectedFaces(
-      { ...asset, previewFile: asset.previewFile },
-      {
-        imageWidth: faces.imageWidth,
-        imageHeight: faces.imageHeight,
-        faces: faces.items.map((face) => ({ ...face, embedding: JSON.stringify(face.embedding) })),
-      },
-    );
-  }
-
-  private getTicketKey(webhookSecret: string) {
-    return this.cryptoRepository.hashSha256(`immich-carrier-ticket:${webhookSecret}`).toString('hex');
-  }
-
-  private async verifyTicket(ticket: string, purpose: TicketPurpose): Promise<Ticket> {
-    const { carrier } = await this.getConfig({ withCache: true });
-    if (carrier.mode === CarrierMode.BuiltIn || carrier.webhookSecret.length < MIN_SECRET_LENGTH) {
-      throw new UnauthorizedException('Carrier is not enabled');
-    }
-
-    let claims: Ticket;
-    try {
-      claims = this.cryptoRepository.verifyJwt<Ticket>(ticket, this.getTicketKey(carrier.webhookSecret));
-    } catch {
-      throw new UnauthorizedException('Invalid ticket');
-    }
-
-    if (claims.purpose !== purpose) {
-      throw new UnauthorizedException('Invalid ticket');
-    }
-
-    return claims;
+    const saved = await tagService.upsert(auth, { tags });
+    await tagService.bulkTagAssets(auth, { tagIds: saved.map((tag) => tag.id), assetIds: [id] });
   }
 }

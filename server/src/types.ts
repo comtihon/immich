@@ -515,8 +515,20 @@ export type MemoriesState = {
 };
 export type MediaLocation = { location: string };
 
+export type CarrierConnection = { url: string; appId: string; token: string; connectedAt: string };
+export type CarrierConnectionRequest = {
+  url: string;
+  connectionId: string;
+  pollToken: string;
+  code: string;
+  approveUrl: string;
+  expiresAt: string;
+};
+
 export interface SystemMetadata extends Record<SystemMetadataKey, Record<string, any>> {
   [SystemMetadataKey.AdminOnboarding]: { isOnboarded: boolean };
+  [SystemMetadataKey.CarrierConnection]: CarrierConnection;
+  [SystemMetadataKey.CarrierConnectionRequest]: CarrierConnectionRequest;
   [SystemMetadataKey.FacialRecognitionState]: { lastRun?: string };
   [SystemMetadataKey.License]: { licenseKey: string; activationKey: string; activatedAt: Date };
   [SystemMetadataKey.MaintenanceMode]: MaintenanceModeState;

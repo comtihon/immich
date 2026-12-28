@@ -7,6 +7,7 @@ import { ThemePreference, defaultProvider, screencastManager, themeManager, type
 import {
   mdiAccountMultipleOutline,
   mdiAccountOutline,
+  mdiAirplane,
   mdiArchiveArrowDownOutline,
   mdiBookshelf,
   mdiCog,
@@ -66,6 +67,12 @@ export const getPagesProvider = ($t: MessageFormatter) => {
       description: $t('admin.server_stats_page_description'),
       icon: mdiServer,
       href: Route.systemStatistics(),
+    },
+    {
+      title: $t('admin.carrier_settings'),
+      description: $t('admin.carrier_page_description'),
+      icon: mdiAirplane,
+      href: Route.carrier(),
     },
     {
       title: $t('admin.maintenance_settings'),

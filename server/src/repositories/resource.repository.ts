@@ -13,6 +13,10 @@ export class ResourceRepository {
     private websocketRepository: WebsocketRepository,
   ) {}
 
+  sendToAllTabs<T>(callback: () => T): T {
+    return this.cls.exit(callback);
+  }
+
   send({ userIds, changed = [], deleted = [] }: ResourceEvent) {
     const event = { changed: toUniquePaths(changed), deleted: toUniquePaths(deleted) };
     if (userIds.length === 0 || (event.changed.length === 0 && event.deleted.length === 0)) {

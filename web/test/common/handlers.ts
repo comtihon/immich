@@ -1,6 +1,7 @@
 import type { MockData } from '#test/common/data.ts';
 import { factory } from '#test/common/factories.ts';
 import { fromBase64, minimalMp4, opaquePng, placeholderImage } from '#test/common/helpers.ts';
+import { payload } from '#test/common/payloads.ts';
 import type { Handlers } from '#test/common/types.ts';
 import { AssetUploadAction, WorkflowTrigger, WorkflowType } from '@immich/sdk';
 
@@ -25,6 +26,8 @@ export const createHandlers = (data: MockData): Handlers => {
     getServerConfig: () => ({ json: data.serverConfig }),
     getPublicConfig: () => ({ json: data.publicConfig }),
     getUserConfig: () => ({ json: data.userConfig }),
+    getCarrierStatus: () => ({ json: payload.carrierStatus() }),
+    getChat: () => ({ json: payload.chat() }),
     getAdminConfig: () => ({ json: data.adminConfig }),
     getAdminConfigDefaults: () => ({ json: data.adminConfig }),
     getAdminConfigFields: () => ({ json: data.adminConfigFields }),

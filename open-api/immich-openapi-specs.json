@@ -333,6 +333,316 @@
         "x-immich-state": "Stable"
       }
     },
+    "/admin/carrier": {
+      "delete": {
+        "description": "Remove the connection to carrier, or cancel a request for one.",
+        "operationId": "disconnectCarrier",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierStatusResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Disconnect carrier",
+        "tags": [
+          "Carrier (admin)"
+        ],
+        "x-immich-admin-only": true,
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-permission": "adminConfig.update",
+        "x-immich-state": "Alpha"
+      },
+      "get": {
+        "description": "Retrieve the state of the connection to carrier and the workflows and agents that Immich may use.",
+        "operationId": "getCarrierStatus",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierStatusResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Get the connection to carrier",
+        "tags": [
+          "Carrier (admin)"
+        ],
+        "x-immich-admin-only": true,
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-permission": "adminConfig.read",
+        "x-immich-state": "Alpha"
+      }
+    },
+    "/admin/carrier/connect": {
+      "post": {
+        "description": "Ask carrier for a connection, which a user of carrier then approves.",
+        "operationId": "connectCarrier",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierConnectDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierStatusResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Ask carrier for a connection",
+        "tags": [
+          "Carrier (admin)"
+        ],
+        "x-immich-admin-only": true,
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-permission": "adminConfig.update",
+        "x-immich-state": "Alpha"
+      }
+    },
+    "/admin/carrier/connect/key": {
+      "post": {
+        "description": "Connect Immich with carrier using a connection key that was made in carrier.",
+        "operationId": "connectCarrierWithKey",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierConnectKeyDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierStatusResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Connect carrier with a key",
+        "tags": [
+          "Carrier (admin)"
+        ],
+        "x-immich-admin-only": true,
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-permission": "adminConfig.update",
+        "x-immich-state": "Alpha"
+      }
+    },
+    "/admin/carrier/rotate": {
+      "post": {
+        "description": "Replace the credential that Immich uses for carrier.",
+        "operationId": "rotateCarrierCredential",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierStatusResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Replace the carrier credential",
+        "tags": [
+          "Carrier (admin)"
+        ],
+        "x-immich-admin-only": true,
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-permission": "adminConfig.update",
+        "x-immich-state": "Alpha"
+      }
+    },
+    "/admin/carrier/test": {
+      "post": {
+        "description": "Ask an agent of carrier for a short answer.",
+        "operationId": "testCarrier",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CarrierTestDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarrierTestResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Test an agent of carrier",
+        "tags": [
+          "Carrier (admin)"
+        ],
+        "x-immich-admin-only": true,
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-permission": "adminConfig.update",
+        "x-immich-state": "Alpha"
+      }
+    },
     "/admin/config": {
       "get": {
         "description": "Retrieve admin configuration.",
@@ -6595,6 +6905,261 @@
           }
         ],
         "x-immich-state": "Stable"
+      }
+    },
+    "/chat": {
+      "delete": {
+        "description": "Forget the conversation of the user, stop an answer that is on its way and drop open actions.",
+        "operationId": "clearChat",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Clear the chat",
+        "tags": [
+          "Chat"
+        ],
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-state": "Alpha"
+      },
+      "get": {
+        "description": "Retrieve the conversation of the user and whether the chat is available.",
+        "operationId": "getChat",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Get the chat",
+        "tags": [
+          "Chat"
+        ],
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-state": "Alpha"
+      }
+    },
+    "/chat/actions/{id}/confirm": {
+      "post": {
+        "description": "Carry out a change that the agent proposed. It stays open if its effect changed in the meantime.",
+        "operationId": "confirmChatAction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Confirm a chat action",
+        "tags": [
+          "Chat"
+        ],
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-state": "Alpha"
+      }
+    },
+    "/chat/actions/{id}/decline": {
+      "post": {
+        "description": "Drop a change that the agent proposed.",
+        "operationId": "declineChatAction",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Decline a chat action",
+        "tags": [
+          "Chat"
+        ],
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-state": "Alpha"
+      }
+    },
+    "/chat/messages": {
+      "post": {
+        "description": "Send a message. The answer is added to the conversation later.",
+        "operationId": "sendChatMessage",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChatMessageCreateDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatResponseDto"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          },
+          {
+            "cookie": []
+          },
+          {
+            "api_key": []
+          }
+        ],
+        "summary": "Send a chat message",
+        "tags": [
+          "Chat"
+        ],
+        "x-immich-history": [
+          {
+            "state": "Added",
+            "version": "v4"
+          },
+          {
+            "state": "Alpha",
+            "version": "v4"
+          }
+        ],
+        "x-immich-state": "Alpha"
       }
     },
     "/cluster-groups/requests": {
@@ -19961,8 +20526,12 @@
       "name": "Faces"
     },
     {
-      "description": "Endpoints used by carrier workflows while they execute an Immich job.",
-      "name": "Carrier"
+      "description": "Administrative endpoints to connect Immich with ai-agents-carrier.",
+      "name": "Carrier (admin)"
+    },
+    {
+      "description": "A chat with an agent that organises the albums of the user, who confirms every change.",
+      "name": "Chat"
     },
     {
       "description": "Endpoints for viewing and managing integrity reports.",
@@ -20265,91 +20834,108 @@
       },
       "AdminConfigCarrierDto": {
         "properties": {
-          "callbackUrl": {
-            "description": "Immich URL that carrier uses to load previews and to return results",
-            "type": "string"
-          },
-          "mode": {
-            "$ref": "#/components/schemas/CarrierMode"
+          "jobs": {
+            "$ref": "#/components/schemas/AdminConfigCarrierJobsDto"
           },
           "timeout": {
             "description": "Seconds to wait for a carrier workflow",
             "maximum": 604800,
             "minimum": 10,
             "type": "integer"
-          },
-          "url": {
-            "description": "Carrier URL",
-            "type": "string"
-          },
-          "webhookSecret": {
-            "description": "Secret that signs requests to carrier",
-            "type": "string"
-          },
-          "workflows": {
-            "$ref": "#/components/schemas/AdminConfigCarrierWorkflowsDto"
           }
         },
         "required": [
-          "callbackUrl",
-          "mode",
-          "timeout",
-          "url",
-          "webhookSecret",
-          "workflows"
+          "jobs",
+          "timeout"
         ],
         "type": "object"
       },
-      "AdminConfigCarrierWorkflowsDto": {
-        "description": "Carrier workflow ID per queue, empty to use the built-in job",
+      "AdminConfigCarrierJobDto": {
+        "properties": {
+          "agentId": {
+            "description": "Carrier agent ID, empty for the agent of the workflow",
+            "type": "string"
+          },
+          "executor": {
+            "$ref": "#/components/schemas/CarrierExecutor"
+          },
+          "model": {
+            "description": "Model of the agent, empty for its default",
+            "type": "string"
+          },
+          "workflowId": {
+            "description": "Carrier workflow ID, empty for the workflow that carrier made for Immich",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "executor",
+          "model",
+          "workflowId"
+        ],
+        "type": "object"
+      },
+      "AdminConfigCarrierJobsDto": {
+        "description": "Who runs the jobs of a queue",
         "properties": {
           "backupDatabase": {
-            "description": "Carrier workflow ID",
-            "type": "string"
-          },
-          "duplicateDetection": {
-            "description": "Carrier workflow ID",
-            "type": "string"
-          },
-          "faceDetection": {
-            "description": "Carrier workflow ID",
-            "type": "string"
+            "$ref": "#/components/schemas/AdminConfigCarrierJobDto"
           },
           "metadataExtraction": {
-            "description": "Carrier workflow ID",
-            "type": "string"
+            "$ref": "#/components/schemas/AdminConfigCarrierJobDto"
           },
           "ocr": {
-            "description": "Carrier workflow ID",
-            "type": "string"
-          },
-          "smartSearch": {
-            "description": "Carrier workflow ID",
-            "type": "string"
+            "$ref": "#/components/schemas/AdminConfigCarrierJobDto"
           },
           "thumbnailGeneration": {
-            "description": "Carrier workflow ID",
-            "type": "string"
+            "$ref": "#/components/schemas/AdminConfigCarrierJobDto"
           },
           "videoConversion": {
-            "description": "Carrier workflow ID",
-            "type": "string"
+            "$ref": "#/components/schemas/AdminConfigCarrierJobDto"
           },
           "workflow": {
-            "description": "Carrier workflow ID",
-            "type": "string"
+            "$ref": "#/components/schemas/AdminConfigCarrierJobDto"
           }
         },
         "required": [
           "backupDatabase",
-          "duplicateDetection",
-          "faceDetection",
           "metadataExtraction",
           "ocr",
-          "smartSearch",
           "thumbnailGeneration",
           "videoConversion",
           "workflow"
+        ],
+        "type": "object"
+      },
+      "AdminConfigChatDto": {
+        "properties": {
+          "agentId": {
+            "description": "Carrier agent ID, empty for the agent of the workflow",
+            "type": "string"
+          },
+          "backend": {
+            "$ref": "#/components/schemas/ChatBackend"
+          },
+          "enabled": {
+            "description": "Enabled",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "Model of the agent, empty for its default",
+            "type": "string"
+          },
+          "workflowId": {
+            "description": "Carrier workflow ID, empty for the workflow that carrier made for Immich",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "backend",
+          "enabled",
+          "model",
+          "workflowId"
         ],
         "type": "object"
       },
@@ -20402,6 +20988,9 @@
           },
           "carrier": {
             "$ref": "#/components/schemas/AdminConfigCarrierDto"
+          },
+          "chat": {
+            "$ref": "#/components/schemas/AdminConfigChatDto"
           },
           "ffmpeg": {
             "$ref": "#/components/schemas/AdminConfigFFmpegDto"
@@ -20476,6 +21065,7 @@
         "required": [
           "backup",
           "carrier",
+          "chat",
           "ffmpeg",
           "image",
           "integrityChecks",
@@ -23876,14 +24466,256 @@
         ],
         "type": "string"
       },
-      "CarrierMode": {
-        "description": "Which jobs are executed by carrier",
+      "CarrierAgentDto": {
+        "properties": {
+          "id": {
+            "description": "Agent ID",
+            "type": "string"
+          },
+          "isOnline": {
+            "description": "Whether the agent can work now",
+            "type": "boolean"
+          },
+          "model": {
+            "description": "Default model, empty if the agent decides",
+            "type": "string"
+          },
+          "models": {
+            "description": "Models that the agent offers, empty until it ran once",
+            "items": {
+              "$ref": "#/components/schemas/CarrierModelDto"
+            },
+            "type": "array"
+          },
+          "name": {
+            "description": "Agent name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "isOnline",
+          "model",
+          "models",
+          "name"
+        ],
+        "type": "object"
+      },
+      "CarrierConnectDto": {
+        "properties": {
+          "url": {
+            "description": "Address of carrier or of its user interface",
+            "format": "uri",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "type": "object"
+      },
+      "CarrierConnectKeyDto": {
+        "properties": {
+          "key": {
+            "description": "Connection key made in carrier",
+            "format": "starts_with",
+            "maxLength": 4000,
+            "pattern": "^carrier_.*",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "type": "object"
+      },
+      "CarrierConnectionRequestDto": {
+        "properties": {
+          "approveUrl": {
+            "description": "Page of carrier on which the connection is approved",
+            "type": "string"
+          },
+          "code": {
+            "description": "Number that carrier shows as well while the connection is approved",
+            "type": "string"
+          },
+          "expiresAt": {
+            "description": "When the request expires",
+            "type": "string"
+          },
+          "url": {
+            "description": "Address of carrier",
+            "type": "string"
+          }
+        },
+        "required": [
+          "approveUrl",
+          "code",
+          "expiresAt",
+          "url"
+        ],
+        "type": "object"
+      },
+      "CarrierConnectionState": {
+        "description": "State of the connection to carrier",
         "enum": [
-          "built-in",
-          "ai",
-          "all"
+          "disconnected",
+          "pending",
+          "connected"
         ],
         "type": "string"
+      },
+      "CarrierExecutor": {
+        "description": "Who runs a job",
+        "enum": [
+          "built-in",
+          "carrier"
+        ],
+        "type": "string"
+      },
+      "CarrierModelDto": {
+        "properties": {
+          "name": {
+            "description": "Model name",
+            "type": "string"
+          },
+          "value": {
+            "description": "Model ID",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "value"
+        ],
+        "type": "object"
+      },
+      "CarrierStatusResponseDto": {
+        "properties": {
+          "agents": {
+            "description": "Agents that Immich may use",
+            "items": {
+              "$ref": "#/components/schemas/CarrierAgentDto"
+            },
+            "type": "array"
+          },
+          "connectedAt": {
+            "description": "When Immich was connected",
+            "type": "string"
+          },
+          "error": {
+            "description": "Why carrier is not reachable or a request was not approved",
+            "type": "string"
+          },
+          "isReachable": {
+            "description": "Whether carrier answers and accepts the connection",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Name of this Immich in carrier",
+            "type": "string"
+          },
+          "ownerName": {
+            "description": "Who approved the connection in carrier",
+            "type": "string"
+          },
+          "request": {
+            "$ref": "#/components/schemas/CarrierConnectionRequestDto",
+            "description": "The connection that waits for approval"
+          },
+          "state": {
+            "$ref": "#/components/schemas/CarrierConnectionState"
+          },
+          "uiUrl": {
+            "description": "Address of the user interface of carrier",
+            "type": "string"
+          },
+          "url": {
+            "description": "Address of carrier",
+            "type": "string"
+          },
+          "workflows": {
+            "description": "Workflows that Immich may start",
+            "items": {
+              "$ref": "#/components/schemas/CarrierWorkflowDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "agents",
+          "isReachable",
+          "state",
+          "workflows"
+        ],
+        "type": "object"
+      },
+      "CarrierTestDto": {
+        "properties": {
+          "agentId": {
+            "description": "Agent to test, empty for the default",
+            "type": "string"
+          },
+          "model": {
+            "description": "Model to test, empty for the default",
+            "type": "string"
+          }
+        },
+        "required": [
+          "agentId",
+          "model"
+        ],
+        "type": "object"
+      },
+      "CarrierTestResponseDto": {
+        "properties": {
+          "durationMs": {
+            "description": "How long the answer took",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "error": {
+            "description": "Why the test failed",
+            "type": "string"
+          },
+          "isSuccessful": {
+            "description": "Whether the agent answered",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "durationMs",
+          "isSuccessful"
+        ],
+        "type": "object"
+      },
+      "CarrierWorkflowDto": {
+        "properties": {
+          "description": {
+            "description": "Workflow description",
+            "type": "string"
+          },
+          "id": {
+            "description": "Workflow ID",
+            "type": "string"
+          },
+          "isEnabled": {
+            "description": "Whether the workflow can be started",
+            "type": "boolean"
+          },
+          "name": {
+            "description": "Workflow name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description",
+          "id",
+          "isEnabled",
+          "name"
+        ],
+        "type": "object"
       },
       "CastResponse": {
         "properties": {
@@ -23931,6 +24763,249 @@
           "password"
         ],
         "type": "object"
+      },
+      "ChatActionDto": {
+        "properties": {
+          "error": {
+            "description": "Why the action failed",
+            "type": "string"
+          },
+          "id": {
+            "description": "Action ID",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string"
+          },
+          "isOutdated": {
+            "description": "Whether the summary changed since the action was last confirmed",
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/ChatActionStatus"
+          },
+          "summary": {
+            "$ref": "#/components/schemas/ChatActionSummaryDto"
+          },
+          "type": {
+            "$ref": "#/components/schemas/ChatActionType"
+          }
+        },
+        "required": [
+          "id",
+          "isOutdated",
+          "status",
+          "summary",
+          "type"
+        ],
+        "type": "object"
+      },
+      "ChatActionStatus": {
+        "description": "State of a chat action",
+        "enum": [
+          "pending",
+          "running",
+          "done",
+          "declined",
+          "failed"
+        ],
+        "type": "string"
+      },
+      "ChatActionSummaryDto": {
+        "properties": {
+          "albumId": {
+            "description": "Album that is changed",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string"
+          },
+          "albumName": {
+            "description": "Current name of the album, or the name of a new album",
+            "type": "string"
+          },
+          "assetCount": {
+            "description": "Number of assets that are added or removed, or that a deleted album has",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          },
+          "assetIds": {
+            "description": "Some of these assets",
+            "items": {
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "description": {
+            "description": "New description of the album",
+            "type": "string"
+          },
+          "gainsAccess": {
+            "description": "Other users who can see more assets afterwards",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "hasSharedLink": {
+            "description": "Whether people without an account are affected through a shared link",
+            "type": "boolean"
+          },
+          "isNewAlbum": {
+            "description": "Whether the album is created",
+            "type": "boolean"
+          },
+          "losesAccess": {
+            "description": "Other users who lose access to an album",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "newName": {
+            "description": "New name of the album",
+            "type": "string"
+          },
+          "role": {
+            "$ref": "#/components/schemas/AlbumUserRole",
+            "description": "Role of these users"
+          },
+          "sourceAlbumNames": {
+            "description": "Albums that are merged and then removed",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "userNames": {
+            "description": "Users with whom the album is shared or no longer shared",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "assetCount",
+          "assetIds",
+          "gainsAccess",
+          "hasSharedLink",
+          "isNewAlbum",
+          "losesAccess",
+          "sourceAlbumNames",
+          "userNames"
+        ],
+        "type": "object"
+      },
+      "ChatActionType": {
+        "description": "What a chat action does",
+        "enum": [
+          "create-album",
+          "update-album",
+          "delete-album",
+          "merge-albums",
+          "add-assets",
+          "remove-assets",
+          "share-album",
+          "unshare-album"
+        ],
+        "type": "string"
+      },
+      "ChatBackend": {
+        "description": "What answers in the chat",
+        "enum": [
+          "carrier"
+        ],
+        "type": "string"
+      },
+      "ChatMessageCreateDto": {
+        "properties": {
+          "text": {
+            "description": "What the user writes",
+            "maxLength": 4000,
+            "minLength": 1,
+            "type": "string"
+          }
+        },
+        "required": [
+          "text"
+        ],
+        "type": "object"
+      },
+      "ChatMessageDto": {
+        "properties": {
+          "actions": {
+            "description": "Changes that the user has to confirm",
+            "items": {
+              "$ref": "#/components/schemas/ChatActionDto"
+            },
+            "type": "array"
+          },
+          "createdAt": {
+            "description": "When the message was written",
+            "type": "string"
+          },
+          "id": {
+            "description": "Message ID",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-4[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "type": "string"
+          },
+          "isError": {
+            "description": "Whether no answer could be given",
+            "type": "boolean"
+          },
+          "role": {
+            "$ref": "#/components/schemas/ChatRole"
+          },
+          "text": {
+            "description": "Plain text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "actions",
+          "createdAt",
+          "id",
+          "isError",
+          "role",
+          "text"
+        ],
+        "type": "object"
+      },
+      "ChatResponseDto": {
+        "properties": {
+          "isAvailable": {
+            "description": "Whether the chat is enabled and its backend is reachable",
+            "type": "boolean"
+          },
+          "isBusy": {
+            "description": "Whether an answer is on its way",
+            "type": "boolean"
+          },
+          "messages": {
+            "description": "Messages of the conversation",
+            "items": {
+              "$ref": "#/components/schemas/ChatMessageDto"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "isAvailable",
+          "isBusy",
+          "messages"
+        ],
+        "type": "object"
+      },
+      "ChatRole": {
+        "description": "Who wrote a chat message",
+        "enum": [
+          "user",
+          "assistant"
+        ],
+        "type": "string"
       },
       "ClusterGroupRequestCreateDto": {
         "properties": {

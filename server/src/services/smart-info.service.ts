@@ -101,22 +101,19 @@ export class SmartInfoService extends BaseService {
     }
 
     const embedding = await this.machineLearningRepository.encodeImage(previewFile.path, machineLearning.clip);
-    return this.saveEmbedding(asset.id, embedding, machineLearning.clip.modelName);
-  }
 
-  async saveEmbedding(assetId: string, embedding: string, modelName: string): Promise<JobStatus> {
     if (this.databaseRepository.isBusy(DatabaseLock.CLIPDimSize)) {
       this.logger.verbose(`Waiting for CLIP dimension size to be updated`);
       await this.databaseRepository.wait(DatabaseLock.CLIPDimSize);
     }
 
     const newConfig = await this.getConfig({ withCache: true });
-    if (modelName !== newConfig.machineLearning.clip.modelName) {
+    if (machineLearning.clip.modelName !== newConfig.machineLearning.clip.modelName) {
       // Skip the job if the model has changed since the embedding was generated.
       return JobStatus.Skipped;
     }
 
-    await this.searchRepository.upsert(assetId, embedding);
+    await this.searchRepository.upsert(asset.id, embedding);
 
     return JobStatus.Success;
   }
